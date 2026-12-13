@@ -31,3 +31,7 @@
 ## ADR-008: Поэтапный хостинг (локальный ПК → Oracle Cloud) и отложенный Docker для LiveKit
 - **Причина:** На старте сервер запускается на локальном ПК разработчика, с перспективой переезда на бесплатный тариф Oracle Cloud; лишние контейнеры на этапе скелета не нужны.
 - **Решение:** Конфигурировать адреса сервисов без жёсткого хардкода в логике, учитывать требование `HTTPS`/`WSS` для микрофона и захвата экрана в `WebView2` вне `localhost`, а `docker-compose.yml` под LiveKit добавить в итерации с голосом.
+
+## ADR-009: Разделение разрешений `Microphone` и `ScreenCapture` в `CoreWebView2`
+- **Причина:** В актуальном SDK `WebView2` микрофон входит в `CoreWebView2PermissionKind.Microphone` (событие `PermissionRequested`), а захват экрана (`getDisplayMedia`) управляется отдельным событием `CoreWebView2.ScreenCaptureStarting`.
+- **Решение:** В `Desktop/MainWindow.xaml.cs` подписываться одновременно на `PermissionRequested` (`State = Allow`) и `ScreenCaptureStarting` (`Cancel = false`).

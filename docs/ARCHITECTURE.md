@@ -25,9 +25,13 @@
 
 ## 4. Контракты реального времени и моста
 
-### SignalR-хабы (`Server/` ↔ `Web/src/types/contracts.ts`)
-- **`ChatHub`** — *(методы будут добавлены по мере реализации)*.
-- **`VoiceHub`** — *(методы будут добавлены по мере реализации)*.
+### REST API (`Server/` ↔ `Web/src/types/contracts.ts`)
+- **`GET /api/health`** → `HealthResponse` (`status`, `service`, `timestampUtc`).
 
-### Нативный мост `DesktopBridge` (`Desktop/` ↔ `Web/src/types/desktop-bridge.d.ts`)
-- *(Методы `AddHostObjectToScript` — трей, глобальные хоткеи `RegisterHotKey`, управление окном — будут зафиксированы по мере реализации.)*
+### SignalR-хабы (`Server/` ↔ `Web/src/types/contracts.ts`)
+- **`ChatHub` (`/hubs/chat`)** — `PingAsync(): Task<string>` (проверка соединения и доступа к SQLite через `IServiceScopeFactory`).
+- **`VoiceHub` (`/hubs/voice`)** — `PingAsync(): Task<string>` (проверка соединения и доступа к SQLite через `IServiceScopeFactory`).
+
+### Нативный мост и WebView2 (`Desktop/` ↔ `Web/src/types/desktop-bridge.d.ts`)
+- **`CoreWebView2`** — `PermissionRequested` программно разрешает `Microphone`, `Camera`, `Autoplay`, `ClipboardRead`, `Notifications`; `ScreenCaptureStarting` разрешает захват экрана (`Cancel = false`).
+- **`DesktopBridge`** — базовая типизация `window.chrome.webview.hostObjects.desktopBridge` (трей, глобальные хоткеи `RegisterHotKey` и управление окном будут добавлены в следующих итерациях).
