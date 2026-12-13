@@ -35,3 +35,7 @@
 ## ADR-009: Разделение разрешений `Microphone` и `ScreenCapture` в `CoreWebView2`
 - **Причина:** В актуальном SDK `WebView2` микрофон входит в `CoreWebView2PermissionKind.Microphone` (событие `PermissionRequested`), а захват экрана (`getDisplayMedia`) управляется отдельным событием `CoreWebView2.ScreenCaptureStarting`.
 - **Решение:** В `Desktop/MainWindow.xaml.cs` подписываться одновременно на `PermissionRequested` (`State = Allow`) и `ScreenCaptureStarting` (`Cancel = false`).
+
+## ADR-010: Визуальное направление `Spatial Liquid Glass (VisionOS & Aurora)` и конфиг бренда
+- **Причина:** Отказ от шаблонного серого интерфейса Discord в пользу современной пространственной эстетики; также название `VoiceHub` является временным и в будущем изменится.
+- **Решение:** Строить UI на дизайн-системе `Spatial Liquid Glass` (глубокий фон Aurora, парящие полупрозрачные стеклянные капсулы с `backdrop-blur` и тонкими бликами `1px`, шрифты `Outfit` + `Plus Jakarta Sans`, SVG-иконки без эмодзи), а имя приложения хранить в единой константе бренда для мгновенного переименования.
