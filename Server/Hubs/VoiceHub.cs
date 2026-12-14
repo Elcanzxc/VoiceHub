@@ -11,9 +11,9 @@ public sealed class VoiceHub(IServiceScopeFactory scopeFactory) : Hub
 {
     public async Task<string> PingAsync()
     {
-        using var scope = scopeFactory.CreateScope();
+        await using var scope = scopeFactory.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<VoiceHubDbContext>();
-        _ = await db.Database.CanConnectAsync();
+        _ = await db.Database.CanConnectAsync(Context.ConnectionAborted);
         return "pong";
     }
 }

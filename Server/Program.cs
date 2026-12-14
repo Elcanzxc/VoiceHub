@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using VoiceHub.Server.Configuration;
 using VoiceHub.Server.Contracts;
 using VoiceHub.Server.Data;
 using VoiceHub.Server.Hubs;
@@ -7,22 +8,24 @@ using VoiceRoomHub = VoiceHub.Server.Hubs.VoiceHub;
 var builder = WebApplication.CreateBuilder(args);
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
-    ?? "Data Source=voicehub.db";
+    ?? "Data Source=voicehub.db;Foreign Keys=True;Pooling=True";
 
-builder.Services.AddDbContext<VoiceHubDbContext>(options =>
-    options.UseSqlite(connectionString));
+builder.Services.AddSingleton<SqlitePragmaInterceptor>();
+builder.Services.AddDbContext<VoiceHubDbContext>((sp, options) =>
+    options.UseSqlite(connectionString)
+        .AddInterceptors(sp.GetRequiredService<SqlitePragmaInterceptor>()));
 
 builder.Services.AddSignalR();
 
-var allowedOrigins = builder.Configuration
-    .GetSection("Cors:AllowedOrigins")
-    .Get<string[]>() ?? ["http://localhost:3000"];
+var corsSettings = builder.Configuration
+    .GetSection(CorsSettings.SectionName)
+    .Get<CorsSettings>() ?? new CorsSettings();
 
 builder.Services.AddCors(options =>
 {
     options.AddDefaultPolicy(policy =>
     {
-        policy.WithOrigins(allowedOrigins)
+        policy.WithOrigins(corsSettings.AllowedOrigins)
             .AllowAnyHeader()
             .AllowAnyMethod()
             .AllowCredentials();
@@ -31,7 +34,7 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
-using (var scope = app.Services.CreateScope())
+await using (var scope = app.Services.CreateAsyncScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<VoiceHubDbContext>();
     await db.Database.EnsureCreatedAsync();

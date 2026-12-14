@@ -3,6 +3,11 @@
  * Пополняется синхронно с методами Desktop/Bridge/DesktopBridgeService.cs.
  */
 
+export type DesktopBridgeCommand = {
+  readonly type: "setWindowTitle";
+  readonly title: string;
+};
+
 export interface DesktopShellInfo {
   readonly isDesktopShell: boolean;
   readonly appName: string;
@@ -20,10 +25,10 @@ export interface ChromeWebViewBridge {
 
 declare global {
   interface Window {
-    __VOICEHUB_DESKTOP__?: DesktopShellInfo;
-    desktopBridge?: DesktopBridge;
-    chrome?: {
-      webview?: ChromeWebViewBridge;
+    readonly __VOICEHUB_DESKTOP__?: DesktopShellInfo;
+    readonly desktopBridge?: DesktopBridge;
+    readonly chrome?: {
+      readonly webview?: ChromeWebViewBridge;
     };
   }
 }

@@ -5,10 +5,10 @@ import { BRAND } from "@/config/brand";
 import type { PreviewChannelItem } from "@/types/contracts";
 
 interface ChannelListProps {
-  serverName: string;
-  channels: readonly PreviewChannelItem[];
-  activeChannelId: string;
-  onSelectChannel: (channelId: string) => void;
+  readonly serverName: string;
+  readonly channels: readonly PreviewChannelItem[];
+  readonly activeChannelId: string;
+  readonly onSelectChannel: (channelId: string) => void;
 }
 
 export function ChannelList({
@@ -34,7 +34,6 @@ export function ChannelList({
       <nav className="flex flex-wrap items-center gap-1.5" aria-label="Комнаты">
         {channels.map((channel) => {
           const isActive = channel.id === activeChannelId;
-          const isVoice = channel.kind === "voice";
           return (
             <button
               key={channel.id}
@@ -47,13 +46,13 @@ export function ChannelList({
                   : "border border-white/10 bg-white/6 text-sky-100/85 hover:border-white/25 hover:bg-white/14 hover:text-white"
               }`}
             >
-              {isVoice ? (
+              {channel.kind === "voice" ? (
                 <SoundWaveIcon className="h-3.5 w-3.5" />
               ) : (
                 <HashIcon className="h-3.5 w-3.5" />
               )}
               <span>{channel.name}</span>
-              {isVoice && typeof channel.activeCount === "number" && (
+              {channel.kind === "voice" ? (
                 <span
                   className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] ${
                     isActive
@@ -63,7 +62,7 @@ export function ChannelList({
                 >
                   {channel.activeCount}
                 </span>
-              )}
+              ) : null}
             </button>
           );
         })}

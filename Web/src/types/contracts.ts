@@ -4,9 +4,9 @@
  */
 
 export interface HealthResponse {
-  status: string;
-  service: string;
-  timestampUtc: string;
+  readonly status: string;
+  readonly service: string;
+  readonly timestampUtc: string;
 }
 
 export interface ChatHubServerMethods {
@@ -20,40 +20,51 @@ export interface VoiceHubServerMethods {
 export type ChannelKind = "text" | "voice";
 
 export interface PreviewServerItem {
-  id: string;
-  name: string;
-  initials: string;
-  accentFrom: string;
-  accentTo: string;
-  onlineCount: number;
+  readonly id: string;
+  readonly name: string;
+  readonly initials: string;
+  readonly accentFrom: string;
+  readonly accentTo: string;
+  readonly onlineCount: number;
 }
 
-export interface PreviewChannelItem {
-  id: string;
-  serverId: string;
-  name: string;
-  kind: ChannelKind;
-  activeCount?: number;
+export interface PreviewTextChannelItem {
+  readonly id: string;
+  readonly serverId: string;
+  readonly name: string;
+  readonly kind: "text";
 }
+
+export interface PreviewVoiceChannelItem {
+  readonly id: string;
+  readonly serverId: string;
+  readonly name: string;
+  readonly kind: "voice";
+  readonly activeCount: number;
+}
+
+export type PreviewChannelItem =
+  | PreviewTextChannelItem
+  | PreviewVoiceChannelItem;
 
 export interface PreviewParticipant {
-  id: string;
-  name: string;
-  initials: string;
-  status: string;
-  pingMs: number;
-  isSpeaking: boolean;
-  isStreaming: boolean;
-  volume: number;
-  avatarFrom: string;
-  avatarTo: string;
+  readonly id: string;
+  readonly name: string;
+  readonly initials: string;
+  readonly status: string;
+  readonly pingMs: number;
+  readonly isSpeaking: boolean;
+  readonly isStreaming: boolean;
+  readonly volume: number;
+  readonly avatarFrom: string;
+  readonly avatarTo: string;
 }
 
 export interface PreviewChatMessage {
-  id: string;
-  channelId: string;
-  author: string;
-  authorColor: string;
-  text: string;
-  timestamp: string;
+  readonly id: string;
+  readonly channelId: string;
+  readonly author: string;
+  readonly authorColor: string;
+  readonly text: string;
+  readonly timestamp: string;
 }

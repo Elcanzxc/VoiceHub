@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { ChannelList } from "@/components/ChannelList";
 import { ChatFeed } from "@/components/ChatFeed";
 import { DesktopGuard } from "@/components/DesktopGuard";
@@ -25,18 +25,31 @@ export default function HomePage() {
   const [isDeafened, setIsDeafened] = useState(false);
   const [isScreenSharing, setIsScreenSharing] = useState(true);
 
-  const activeServer =
-    INITIAL_SERVERS.find((server) => server.id === activeServerId) ??
-    INITIAL_SERVERS[0];
-
-  const serverChannels = INITIAL_CHANNELS.filter(
-    (channel) => channel.serverId === activeServer.id
+  const activeServer = useMemo(
+    () =>
+      INITIAL_SERVERS.find((server) => server.id === activeServerId) ??
+      INITIAL_SERVERS[0],
+    [activeServerId]
   );
 
-  const activeChannel =
-    serverChannels.find((channel) => channel.id === activeChannelId) ??
-    serverChannels[0] ??
-    INITIAL_CHANNELS[0];
+  const serverChannels = useMemo(
+    () =>
+      INITIAL_CHANNELS.filter((channel) => channel.serverId === activeServer.id),
+    [activeServer.id]
+  );
+
+  const activeChannel = useMemo(
+    () =>
+      serverChannels.find((channel) => channel.id === activeChannelId) ??
+      serverChannels[0] ??
+      INITIAL_CHANNELS[0],
+    [serverChannels, activeChannelId]
+  );
+
+  const channelMessages = useMemo(
+    () => messages.filter((message) => message.channelId === activeChannel.id),
+    [messages, activeChannel.id]
+  );
 
   useEffect(() => {
     window.desktopBridge?.setWindowTitle(
@@ -44,7 +57,7 @@ export default function HomePage() {
     );
   }, [activeServer.name, activeChannel.name]);
 
-  const handleSelectServer = (serverId: string) => {
+  const handleSelectServer = useCallback((serverId: string) => {
     setActiveServerId(serverId);
     const firstChannel = INITIAL_CHANNELS.find(
       (channel) => channel.serverId === serverId
@@ -52,36 +65,51 @@ export default function HomePage() {
     if (firstChannel) {
       setActiveChannelId(firstChannel.id);
     }
-  };
+  }, []);
 
-  const handleChangeVolume = (participantId: string, volume: number) => {
-    setParticipants((prev) =>
-      prev.map((person) =>
-        person.id === participantId ? { ...person, volume } : person
-      )
-    );
-  };
-
-  const handleSendMessage = (text: string) => {
-    const now = new Date();
-    const hh = String(now.getHours()).padStart(2, "0");
-    const mm = String(now.getMinutes()).padStart(2, "0");
-
-    const nextMessage: PreviewChatMessage = {
-      id: `local-${now.getTime()}`,
-      channelId: activeChannel.id,
-      author: "Вы",
-      authorColor: "#38BDF8",
-      text,
-      timestamp: `${hh}:${mm}`,
-    };
-
-    setMessages((prev) => [...prev, nextMessage]);
-  };
-
-  const channelMessages = messages.filter(
-    (message) => message.channelId === activeChannel.id
+  const handleChangeVolume = useCallback(
+    (participantId: string, volume: number) => {
+      setParticipants((prev) =>
+        prev.map((person) =>
+          person.id === participantId ? { ...person, volume } : person
+        )
+      );
+    },
+    []
   );
+
+  const handleSendMessage = useCallback(
+    (text: string) => {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, "0");
+      const mm = String(now.getMinutes()).padStart(2, "0");
+
+      const nextMessage: PreviewChatMessage = {
+        id: `local-${now.getTime()}`,
+        channelId: activeChannel.id,
+        author: "Вы",
+        authorColor: "#38BDF8",
+        text,
+        timestamp: `${hh}:${mm}`,
+      };
+
+      setMessages((prev) => [...prev, nextMessage]);
+    },
+    [activeChannel.id]
+  );
+
+  const handleToggleMic = useCallback(() => {
+    setIsMicMuted((prev) => !prev);
+  }, []);
+
+  const handleToggleDeafen = useCallback(() => {
+    setIsDeafened((prev) => !prev);
+  }, []);
+
+  const handleToggleScreenShare = useCallback(() => {
+    setIsScreenSharing((prev) => !prev);
+  }, []);
+
   const isVoiceChannel = activeChannel.kind === "voice";
 
   return (
@@ -102,19 +130,19 @@ export default function HomePage() {
           />
 
           <main className="flex min-h-0 min-w-0 flex-1 flex-col gap-3.5 lg:flex-row">
-            {isVoiceChannel && (
+            {isVoiceChannel ? (
               <VoiceStage
                 channelName={activeChannel.name}
                 participants={participants}
                 isMicMuted={isMicMuted}
                 isDeafened={isDeafened}
                 isScreenSharing={isScreenSharing}
-                onToggleMic={() => setIsMicMuted((prev) => !prev)}
-                onToggleDeafen={() => setIsDeafened((prev) => !prev)}
-                onToggleScreenShare={() => setIsScreenSharing((prev) => !prev)}
+                onToggleMic={handleToggleMic}
+                onToggleDeafen={handleToggleDeafen}
+                onToggleScreenShare={handleToggleScreenShare}
                 onChangeVolume={handleChangeVolume}
               />
-            )}
+            ) : null}
 
             <ChatFeed
               channel={activeChannel}

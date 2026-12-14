@@ -43,3 +43,7 @@
 ## ADR-011: Мост `DesktopBridge` через `AddScriptToExecuteOnDocumentCreatedAsync` + `WebMessageReceived` и кастомный заголовок WinUI 3
 - **Причина:** В WinUI 3 (.NET 10 CsWinRT) передача обычного C#-объекта в `AddHostObjectToScript` требует отдельного C++/WinRT `WinRTAdapter`-проекта, а `WebView2` перекрывает системный заголовок окна при наложении.
 - **Решение:** Инжектировать `window.__VOICEHUB_DESKTOP__` и `window.desktopBridge` через `AddScriptToExecuteOnDocumentCreatedAsync` до выполнения скриптов страницы с обменом командами через `WebMessageReceived` (`Desktop/Bridge/DesktopBridgeService.cs`), а заголовок окна выносить в отдельную строку `AppTitleBar` (`ExtendsContentIntoTitleBar = true`) над `WebView2`.
+
+## ADR-012: SQLite `WAL`, `foreign_keys = ON` и `busy_timeout` на каждое соединение через `DbConnectionInterceptor`
+- **Причина:** По умолчанию SQLite может сбрасывать `foreign_keys` на новых соединениях и выдавать `SQLITE_BUSY` при параллельных обращениях из REST и SignalR-хабов.
+- **Решение:** Подключить `SqlitePragmaInterceptor` (`PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 5000;`) ко всем соединениям `VoiceHubDbContext`.
