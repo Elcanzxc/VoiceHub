@@ -23,10 +23,37 @@ export interface PreviewServerItem {
   id: string;
   name: string;
   initials: string;
+  accentFrom: string;
+  accentTo: string;
+  onlineCount: number;
 }
 
 export interface PreviewChannelItem {
   id: string;
+  serverId: string;
   name: string;
   kind: ChannelKind;
+  activeCount?: number;
+}
+
+export interface PreviewParticipant {
+  id: string;
+  name: string;
+  initials: string;
+  status: string;
+  pingMs: number;
+  isSpeaking: boolean;
+  isStreaming: boolean;
+  volume: number;
+  avatarFrom: string;
+  avatarTo: string;
+}
+
+export interface PreviewChatMessage {
+  id: string;
+  channelId: string;
+  author: string;
+  authorColor: string;
+  text: string;
+  timestamp: string;
 }

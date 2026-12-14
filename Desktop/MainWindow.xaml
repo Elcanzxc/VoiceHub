@@ -6,11 +6,41 @@
     xmlns:controls="using:Microsoft.UI.Xaml.Controls"
     Title="VoiceHub">
 
-    <Grid Background="#1E1F22">
+    <Grid Background="#070A18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="34" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid
+            x:Name="AppTitleBar"
+            Grid.Row="0"
+            Background="#070A18"
+            Padding="14,0,140,0">
+            <StackPanel
+                Orientation="Horizontal"
+                VerticalAlignment="Center"
+                Spacing="8">
+                <Ellipse
+                    Width="8"
+                    Height="8"
+                    Fill="#38BDF8"
+                    VerticalAlignment="Center" />
+                <TextBlock
+                    x:Name="TitleBarBrandText"
+                    Text="VoiceHub · Spatial"
+                    FontSize="12"
+                    FontWeight="SemiBold"
+                    Foreground="#E0F2FE"
+                    VerticalAlignment="Center" />
+            </StackPanel>
+        </Grid>
+
         <controls:WebView2
             x:Name="RootWebView"
+            Grid.Row="1"
             HorizontalAlignment="Stretch"
             VerticalAlignment="Stretch"
-            DefaultBackgroundColor="#1E1F22" />
+            DefaultBackgroundColor="#070A18" />
     </Grid>
 </Window>

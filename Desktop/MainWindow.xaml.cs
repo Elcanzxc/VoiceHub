@@ -1,10 +1,13 @@
+using Microsoft.UI;
+using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.Web.WebView2.Core;
+using VoiceHub.Desktop.Bridge;
 
 namespace VoiceHub.Desktop;
 
 /// <summary>
-/// Главное окно клиента с полноэкранным WebView2 и разрешениями медиапотоков.
+/// Главное окно клиента с нативным кастомным заголовком Windows 11, полноэкранным WebView2 и DesktopBridge.
 /// </summary>
 public sealed partial class MainWindow : Window
 {
@@ -19,7 +22,33 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+
+        Title = BrandConstants.AppName;
+        TitleBarBrandText.Text = $"{BrandConstants.AppName} · {BrandConstants.Edition}";
+
+        ExtendsContentIntoTitleBar = true;
+        SetTitleBar(AppTitleBar);
+        ConfigureTitleBarColors();
+
         RootWebView.Loaded += OnRootWebViewLoaded;
+    }
+
+    private void ConfigureTitleBarColors()
+    {
+        if (!AppWindowTitleBar.IsCustomizationSupported())
+        {
+            return;
+        }
+
+        var titleBar = AppWindow.TitleBar;
+        titleBar.ButtonBackgroundColor = Colors.Transparent;
+        titleBar.ButtonInactiveBackgroundColor = Colors.Transparent;
+        titleBar.ButtonForegroundColor = ColorHelper.FromArgb(255, 224, 242, 254);
+        titleBar.ButtonInactiveForegroundColor = ColorHelper.FromArgb(255, 148, 163, 184);
+        titleBar.ButtonHoverBackgroundColor = ColorHelper.FromArgb(26, 255, 255, 255);
+        titleBar.ButtonHoverForegroundColor = Colors.White;
+        titleBar.ButtonPressedBackgroundColor = ColorHelper.FromArgb(42, 255, 255, 255);
+        titleBar.ButtonPressedForegroundColor = Colors.White;
     }
 
     private async void OnRootWebViewLoaded(object sender, RoutedEventArgs e)
@@ -35,6 +64,8 @@ public sealed partial class MainWindow : Window
 
         RootWebView.CoreWebView2.PermissionRequested += OnPermissionRequested;
         RootWebView.CoreWebView2.ScreenCaptureStarting += OnScreenCaptureStarting;
+
+        await DesktopBridgeService.AttachAsync(RootWebView.CoreWebView2, this);
 
         var targetUrl = Environment.GetEnvironmentVariable("VOICEHUB_URL");
         if (string.IsNullOrWhiteSpace(targetUrl))

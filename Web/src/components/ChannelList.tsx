@@ -1,5 +1,7 @@
 "use client";
 
+import { HashIcon, SoundWaveIcon } from "@/components/icons/SpatialIcons";
+import { BRAND } from "@/config/brand";
 import type { PreviewChannelItem } from "@/types/contracts";
 
 interface ChannelListProps {
@@ -15,88 +17,64 @@ export function ChannelList({
   activeChannelId,
   onSelectChannel,
 }: ChannelListProps) {
-  const textChannels = channels.filter((channel) => channel.kind === "text");
-  const voiceChannels = channels.filter((channel) => channel.kind === "voice");
-
   return (
-    <section
-      aria-label="Каналы сервера"
-      className="flex h-full w-60 shrink-0 flex-col bg-discord-sidebar"
+    <header
+      aria-label="Навигация по комнатам сервера"
+      className="liquid-glass flex min-h-13 flex-wrap items-center justify-between gap-3 rounded-full px-5 py-2"
     >
-      <header className="flex h-12 items-center justify-between border-b border-black/30 px-4 shadow-xs">
-        <h1 className="truncate text-sm font-semibold text-zinc-100">
-          {serverName}
-        </h1>
-      </header>
-
-      <div className="flex-1 space-y-5 overflow-y-auto px-2 py-3">
-        <div>
-          <p className="mb-1 px-2 text-[11px] font-semibold tracking-wider text-zinc-400 uppercase">
-            Текстовые каналы
-          </p>
-          <div className="space-y-0.5">
-            {textChannels.map((channel) => {
-              const isActive = channel.id === activeChannelId;
-              return (
-                <button
-                  key={channel.id}
-                  type="button"
-                  onClick={() => onSelectChannel(channel.id)}
-                  className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors ${
-                    isActive
-                      ? "bg-zinc-700/60 font-medium text-white"
-                      : "text-zinc-400 hover:bg-zinc-700/35 hover:text-zinc-200"
-                  }`}
-                >
-                  <span className="text-base leading-none text-zinc-400">#</span>
-                  <span className="truncate">{channel.name}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        <div>
-          <p className="mb-1 px-2 text-[11px] font-semibold tracking-wider text-zinc-400 uppercase">
-            Голосовые каналы
-          </p>
-          <div className="space-y-0.5">
-            {voiceChannels.map((channel) => {
-              const isActive = channel.id === activeChannelId;
-              return (
-                <button
-                  key={channel.id}
-                  type="button"
-                  onClick={() => onSelectChannel(channel.id)}
-                  className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors ${
-                    isActive
-                      ? "bg-zinc-700/60 font-medium text-white"
-                      : "text-zinc-400 hover:bg-zinc-700/35 hover:text-zinc-200"
-                  }`}
-                >
-                  <span className="text-xs leading-none text-zinc-400">🔊</span>
-                  <span className="truncate">{channel.name}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
+      <div className="flex items-center gap-3">
+        <span className="h-3 w-3 rounded-full bg-gradient-to-br from-sky-300 to-violet-400 shadow-[0_0_12px_rgba(56,189,248,0.75)]" />
+        <span className="font-display text-sm font-bold tracking-tight text-white">
+          {BRAND.name}
+        </span>
+        <span className="text-xs text-sky-200/50">/</span>
+        <span className="text-xs font-medium text-sky-100/90">{serverName}</span>
       </div>
 
-      <footer className="flex h-[52px] items-center justify-between bg-discord-panel px-3">
-        <div className="flex items-center gap-2.5 overflow-hidden">
-          <div className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-discord-accent text-xs font-bold text-white">
-            VH
-            <span className="absolute right-0 bottom-0 h-2.5 w-2.5 rounded-full border-2 border-discord-panel bg-discord-online" />
-          </div>
-          <div className="truncate">
-            <p className="truncate text-xs font-semibold text-zinc-100">
-              Гость
-            </p>
-            <p className="truncate text-[11px] text-zinc-400">Скелет готов</p>
-          </div>
-        </div>
-      </footer>
-    </section>
+      <nav className="flex flex-wrap items-center gap-1.5" aria-label="Комнаты">
+        {channels.map((channel) => {
+          const isActive = channel.id === activeChannelId;
+          const isVoice = channel.kind === "voice";
+          return (
+            <button
+              key={channel.id}
+              type="button"
+              onClick={() => onSelectChannel(channel.id)}
+              aria-current={isActive ? "page" : undefined}
+              className={`flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-medium transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300 ${
+                isActive
+                  ? "bg-gradient-to-r from-sky-400 to-indigo-400 font-semibold text-slate-950 shadow-[0_6px_18px_rgba(56,189,248,0.35)]"
+                  : "border border-white/10 bg-white/6 text-sky-100/85 hover:border-white/25 hover:bg-white/14 hover:text-white"
+              }`}
+            >
+              {isVoice ? (
+                <SoundWaveIcon className="h-3.5 w-3.5" />
+              ) : (
+                <HashIcon className="h-3.5 w-3.5" />
+              )}
+              <span>{channel.name}</span>
+              {isVoice && typeof channel.activeCount === "number" && (
+                <span
+                  className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] ${
+                    isActive
+                      ? "bg-slate-950/20 text-slate-950"
+                      : "bg-sky-400/15 text-sky-200"
+                  }`}
+                >
+                  {channel.activeCount}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </nav>
+
+      <div className="hidden items-center gap-2 md:flex">
+        <span className="flex items-center gap-2 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-3 py-1 font-mono text-[11px] text-emerald-300">
+          <span className="h-2 w-2 rounded-full bg-emerald-400" />
+          RTC 11 мс · Opus
+        </span>
+      </div>
+    </header>
   );
 }

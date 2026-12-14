@@ -10,10 +10,16 @@
   - `VoiceHub.sln`, `Server/` (.NET 10, SignalR, EF Core + SQLite), `Desktop/` (WinUI 3 + WebView2), `Web/` (Next.js 16 static export + Tailwind v4), граф `graphify-out/` и живая проверка запуска всех 3 слоёв.
 - **Выбор визуального стиля и дизайн-системы:**
   - Через `ui-ux-pro-max` и `Figma` проработаны 6 визуальных миров; утверждено направление **`02 · Spatial Liquid Glass (VisionOS & Aurora)`** (`ADR-010`) и защита раздачи UI проверкой `DesktopBridge` (`ADR-007`).
+- **Итерация 2 — Дизайн-система `Spatial Liquid Glass`, конфиг бренда и защита `DesktopBridge`:**
+  - `Desktop/`: кастомный заголовок Windows 11 (`ExtendsContentIntoTitleBar`), константы бренда `BrandConstants.cs` и рабочий мост `DesktopBridgeService.cs` (`getAppInfo`, `setWindowTitle` через `AddScriptToExecuteOnDocumentCreatedAsync` + `WebMessageReceived`, `ADR-011`).
+  - `Web/`: палитра Aurora и материалы `.liquid-glass` в `globals.css`, шрифты `Outfit` + `Plus Jakarta Sans` + `Manrope` + `JetBrains Mono`, `BRAND` в `src/config/brand.ts`, `DesktopGuard`, а также атомарные компоненты `ServerSidebar`, `ChannelList`, `VoiceStage`, `ChatFeed`, `SpatialIcons`.
+  - Проверены `dotnet build VoiceHub.sln` (`0` ошибок/предупреждений), `eslint`, `next build` (`Web/out/index.html`) и лимит `< 250` строк на каждый файл.
 
 ## [~] Текущая итерация
-- Выбор следующего шага разработки вместе с пользователем.
+- Живая проверка интерфейса `Spatial Liquid Glass` в окне `VoiceHub.Desktop.exe` и обсуждение следующего шага с пользователем.
 
 ## [ ] Кандидаты на обсуждение следующего шага
-- **Вариант А (Сразу оживить выбранный стиль в приложении):** перевести стартовый экран `Web/` и окно `Desktop/` с временной дискорд-заглушки на дизайн-систему **`Spatial Liquid Glass`** (токены цветов/стекла, шрифты `Outfit` + `Plus Jakarta Sans`, конфиг названия бренда `APP_NAME`, проверка `DesktopBridge`), чтобы увидеть новый стиль вживую в `VoiceHub.Desktop.exe`.
-- **Вариант Б (Сначала база данных и аккаунты):** спроектировать схему SQLite + первую миграцию EF Core (`Users`, `Servers`, `ServerMembers`, `Invites`, `Channels`, `Messages`) и регистрацию/вход (JWT).
+- **Схема БД и аккаунты (EF Core + SQLite):** таблицы `Users`, `Servers`, `ServerMembers`, `Invites`, `Channels`, `Messages`, первая миграция и простая регистрация/вход (JWT) в стиле Spatial Liquid Glass.
+- **Текстовый чат реального времени (`ChatHub`):** подключение `useSignalR.ts` к `Server/` и переписка между окнами с сохранением в SQLite.
+- **Быстрый голосовой прототип (`VoiceHub` + LiveKit в Docker):** комнаты, микрофон, демонстрация экрана и привязка ползунков громкости друзей к реальным WebRTC-потокам.
+- **Нативные функции Windows (`DesktopBridge`):** сворачивание в системный трей и глобальные горячие клавиши мута (`RegisterHotKey`).

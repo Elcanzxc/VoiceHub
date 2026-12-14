@@ -1,20 +1,99 @@
 @import "tailwindcss";
 
 @theme {
-  --color-discord-rail: #1e1f22;
-  --color-discord-sidebar: #2b2d31;
-  --color-discord-panel: #232428;
-  --color-discord-stage: #313338;
-  --color-discord-input: #383a40;
-  --color-discord-accent: #5865f2;
-  --color-discord-online: #23a55a;
+  --font-display: var(--font-outfit), var(--font-manrope), sans-serif;
+  --font-sans: var(--font-jakarta), var(--font-manrope), sans-serif;
+  --font-mono: var(--font-mono), monospace;
+
+  --color-aurora-base: #070a18;
+  --color-aurora-cyan: #38bdf8;
+  --color-aurora-indigo: #818cf8;
+  --color-aurora-emerald: #34d399;
+  --color-aurora-rose: #f43f5e;
 }
 
 html,
 body {
   height: 100%;
-  background-color: #1e1f22;
-  color: #f2f3f5;
+  background-color: #070a18;
+  color: #f0f9ff;
   overflow: hidden;
   user-select: none;
+}
+
+.aurora-canvas {
+  background-color: #070a18;
+  background-image:
+    radial-gradient(circle at 14% 18%, rgba(49, 46, 129, 0.72) 0%, transparent 46%),
+    radial-gradient(circle at 86% 22%, rgba(14, 116, 144, 0.56) 0%, transparent 44%),
+    radial-gradient(circle at 52% 92%, rgba(76, 29, 149, 0.55) 0%, transparent 52%);
+}
+
+.liquid-glass {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.11) 0%,
+    rgba(255, 255, 255, 0.05) 100%
+  );
+  backdrop-filter: blur(24px) saturate(150%);
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 20px 44px rgba(2, 6, 23, 0.45);
+}
+
+.liquid-glass-subtle {
+  background: rgba(255, 255, 255, 0.07);
+  backdrop-filter: blur(16px) saturate(135%);
+  -webkit-backdrop-filter: blur(16px) saturate(135%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15);
+}
+
+.spatial-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.spatial-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.spatial-scroll::-webkit-scrollbar-thumb {
+  background: rgba(186, 230, 253, 0.22);
+  border-radius: 9999px;
+}
+
+.spatial-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 5px;
+  border-radius: 9999px;
+  cursor: pointer;
+}
+
+.spatial-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: #f0f9ff;
+  border: 2px solid #38bdf8;
+  box-shadow: 0 2px 8px rgba(56, 189, 248, 0.45);
+  transition: transform 150ms ease;
+}
+
+.spatial-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.15);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

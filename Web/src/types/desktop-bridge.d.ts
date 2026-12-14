@@ -1,23 +1,27 @@
 /**
- * Типизация нативного C#-моста WinUI 3 + WebView2 (AddHostObjectToScript).
- * Пополняется синхронно с методами DesktopBridge в Desktop/.
+ * Типизация нативного C#-моста WinUI 3 + WebView2 (DesktopBridgeService).
+ * Пополняется синхронно с методами Desktop/Bridge/DesktopBridgeService.cs.
  */
 
-export interface DesktopBridge {
-  getAppVersion?(): Promise<string>;
+export interface DesktopShellInfo {
+  readonly isDesktopShell: boolean;
+  readonly appName: string;
+  readonly appVersion: string;
 }
 
-export interface WebView2HostObjects {
-  desktopBridge?: DesktopBridge;
+export interface DesktopBridge {
+  getAppInfo(): Promise<DesktopShellInfo>;
+  setWindowTitle(title: string): void;
 }
 
 export interface ChromeWebViewBridge {
-  hostObjects?: WebView2HostObjects;
-  postMessage?(message: unknown): void;
+  postMessage?(message: string): void;
 }
 
 declare global {
   interface Window {
+    __VOICEHUB_DESKTOP__?: DesktopShellInfo;
+    desktopBridge?: DesktopBridge;
     chrome?: {
       webview?: ChromeWebViewBridge;
     };

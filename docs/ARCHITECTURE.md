@@ -34,4 +34,9 @@
 
 ### Нативный мост и WebView2 (`Desktop/` ↔ `Web/src/types/desktop-bridge.d.ts`)
 - **`CoreWebView2`** — `PermissionRequested` программно разрешает `Microphone`, `Camera`, `Autoplay`, `ClipboardRead`, `Notifications`; `ScreenCaptureStarting` разрешает захват экрана (`Cancel = false`).
-- **`DesktopBridge`** — базовая типизация `window.chrome.webview.hostObjects.desktopBridge` (трей, глобальные хоткеи `RegisterHotKey` и управление окном будут добавлены в следующих итерациях).
+- **`DesktopBridge` (`Desktop/Bridge/DesktopBridgeService.cs`)** — синхронно инжектирует `window.__VOICEHUB_DESKTOP__` и `window.desktopBridge` (`getAppInfo()`, `setWindowTitle(title)` через `WebMessageReceived`) до старта скриптов страницы; кастомная строка заголовка `AppTitleBar` в `MainWindow.xaml` (`ExtendsContentIntoTitleBar = true`).
+- **`DesktopGuard` (`Web/src/components/DesktopGuard.tsx`)** — блокирует открытие интерфейса в обычных браузерах (`ADR-007`), требуя наличия `window.__VOICEHUB_DESKTOP__` / `window.chrome.webview` (в `development` поддерживается `?desktopPreview=1`).
+
+### UI-компоненты и бренд (`Web/src/`)
+- **`Web/src/config/brand.ts` и `Desktop/BrandConstants.cs`** — единые константы бренда (`VoiceHub · Spatial`).
+- **Атомарные компоненты Spatial Liquid Glass:** `ServerSidebar` (левый вертикальный стеклянный док серверов), `ChannelList` (верхняя парящая капсула комнат и RTC-статуса), `VoiceStage` (сцена эфира 60 FPS, карточки друзей с прямыми ползунками громкости `0–200%` и нижний док управления микрофоном/экраном), `ChatFeed` (парящий стеклянный чат), `SpatialIcons` (чистая SVG-графика).

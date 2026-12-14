@@ -39,3 +39,7 @@
 ## ADR-010: Визуальное направление `Spatial Liquid Glass (VisionOS & Aurora)` и конфиг бренда
 - **Причина:** Отказ от шаблонного серого интерфейса Discord в пользу современной пространственной эстетики; также название `VoiceHub` является временным и в будущем изменится.
 - **Решение:** Строить UI на дизайн-системе `Spatial Liquid Glass` (глубокий фон Aurora, парящие полупрозрачные стеклянные капсулы с `backdrop-blur` и тонкими бликами `1px`, шрифты `Outfit` + `Plus Jakarta Sans`, SVG-иконки без эмодзи), а имя приложения хранить в единой константе бренда для мгновенного переименования.
+
+## ADR-011: Мост `DesktopBridge` через `AddScriptToExecuteOnDocumentCreatedAsync` + `WebMessageReceived` и кастомный заголовок WinUI 3
+- **Причина:** В WinUI 3 (.NET 10 CsWinRT) передача обычного C#-объекта в `AddHostObjectToScript` требует отдельного C++/WinRT `WinRTAdapter`-проекта, а `WebView2` перекрывает системный заголовок окна при наложении.
+- **Решение:** Инжектировать `window.__VOICEHUB_DESKTOP__` и `window.desktopBridge` через `AddScriptToExecuteOnDocumentCreatedAsync` до выполнения скриптов страницы с обменом командами через `WebMessageReceived` (`Desktop/Bridge/DesktopBridgeService.cs`), а заголовок окна выносить в отдельную строку `AppTitleBar` (`ExtendsContentIntoTitleBar = true`) над `WebView2`.

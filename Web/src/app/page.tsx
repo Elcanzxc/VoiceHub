@@ -1,52 +1,130 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ChannelList } from "@/components/ChannelList";
 import { ChatFeed } from "@/components/ChatFeed";
+import { DesktopGuard } from "@/components/DesktopGuard";
 import { ServerSidebar } from "@/components/ServerSidebar";
-import type { PreviewChannelItem, PreviewServerItem } from "@/types/contracts";
-
-const PREVIEW_SERVERS: readonly PreviewServerItem[] = [
-  { id: "main-squad", name: "VoiceHub Squad", initials: "VH" },
-  { id: "gaming-room", name: "Игровая комната", initials: "ИК" },
-];
-
-const PREVIEW_CHANNELS: readonly PreviewChannelItem[] = [
-  { id: "general", name: "общий", kind: "text" },
-  { id: "clips", name: "мемы-и-клипы", kind: "text" },
-  { id: "lobby-voice", name: "Основная комната", kind: "voice" },
-];
+import { VoiceStage } from "@/components/VoiceStage";
+import {
+  INITIAL_CHANNELS,
+  INITIAL_MESSAGES,
+  INITIAL_PARTICIPANTS,
+  INITIAL_SERVERS,
+} from "@/data/spatialPreviewData";
+import type { PreviewChatMessage, PreviewParticipant } from "@/types/contracts";
 
 export default function HomePage() {
-  const [activeServerId, setActiveServerId] = useState<string>(
-    PREVIEW_SERVERS[0].id
-  );
-  const [activeChannelId, setActiveChannelId] = useState<string>(
-    PREVIEW_CHANNELS[0].id
-  );
+  const [activeServerId, setActiveServerId] = useState(INITIAL_SERVERS[0].id);
+  const [activeChannelId, setActiveChannelId] = useState(INITIAL_CHANNELS[0].id);
+  const [participants, setParticipants] =
+    useState<readonly PreviewParticipant[]>(INITIAL_PARTICIPANTS);
+  const [messages, setMessages] =
+    useState<readonly PreviewChatMessage[]>(INITIAL_MESSAGES);
+  const [isMicMuted, setIsMicMuted] = useState(false);
+  const [isDeafened, setIsDeafened] = useState(false);
+  const [isScreenSharing, setIsScreenSharing] = useState(true);
 
   const activeServer =
-    PREVIEW_SERVERS.find((server) => server.id === activeServerId) ??
-    PREVIEW_SERVERS[0];
+    INITIAL_SERVERS.find((server) => server.id === activeServerId) ??
+    INITIAL_SERVERS[0];
+
+  const serverChannels = INITIAL_CHANNELS.filter(
+    (channel) => channel.serverId === activeServer.id
+  );
 
   const activeChannel =
-    PREVIEW_CHANNELS.find((channel) => channel.id === activeChannelId) ??
-    PREVIEW_CHANNELS[0];
+    serverChannels.find((channel) => channel.id === activeChannelId) ??
+    serverChannels[0] ??
+    INITIAL_CHANNELS[0];
+
+  useEffect(() => {
+    window.desktopBridge?.setWindowTitle(
+      `${activeServer.name} · ${activeChannel.name}`
+    );
+  }, [activeServer.name, activeChannel.name]);
+
+  const handleSelectServer = (serverId: string) => {
+    setActiveServerId(serverId);
+    const firstChannel = INITIAL_CHANNELS.find(
+      (channel) => channel.serverId === serverId
+    );
+    if (firstChannel) {
+      setActiveChannelId(firstChannel.id);
+    }
+  };
+
+  const handleChangeVolume = (participantId: string, volume: number) => {
+    setParticipants((prev) =>
+      prev.map((person) =>
+        person.id === participantId ? { ...person, volume } : person
+      )
+    );
+  };
+
+  const handleSendMessage = (text: string) => {
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, "0");
+    const mm = String(now.getMinutes()).padStart(2, "0");
+
+    const nextMessage: PreviewChatMessage = {
+      id: `local-${now.getTime()}`,
+      channelId: activeChannel.id,
+      author: "Вы",
+      authorColor: "#38BDF8",
+      text,
+      timestamp: `${hh}:${mm}`,
+    };
+
+    setMessages((prev) => [...prev, nextMessage]);
+  };
+
+  const channelMessages = messages.filter(
+    (message) => message.channelId === activeChannel.id
+  );
+  const isVoiceChannel = activeChannel.kind === "voice";
 
   return (
-    <div className="flex h-screen w-screen overflow-hidden bg-discord-rail text-zinc-100">
-      <ServerSidebar
-        servers={PREVIEW_SERVERS}
-        activeServerId={activeServer.id}
-        onSelectServer={setActiveServerId}
-      />
-      <ChannelList
-        serverName={activeServer.name}
-        channels={PREVIEW_CHANNELS}
-        activeChannelId={activeChannel.id}
-        onSelectChannel={setActiveChannelId}
-      />
-      <ChatFeed channel={activeChannel} />
-    </div>
+    <DesktopGuard>
+      <div className="aurora-canvas flex h-screen w-screen flex-col gap-3.5 overflow-hidden p-3.5 text-sky-50">
+        <ChannelList
+          serverName={activeServer.name}
+          channels={serverChannels}
+          activeChannelId={activeChannel.id}
+          onSelectChannel={setActiveChannelId}
+        />
+
+        <div className="flex min-h-0 flex-1 gap-3.5">
+          <ServerSidebar
+            servers={INITIAL_SERVERS}
+            activeServerId={activeServer.id}
+            onSelectServer={handleSelectServer}
+          />
+
+          <main className="flex min-h-0 min-w-0 flex-1 flex-col gap-3.5 lg:flex-row">
+            {isVoiceChannel && (
+              <VoiceStage
+                channelName={activeChannel.name}
+                participants={participants}
+                isMicMuted={isMicMuted}
+                isDeafened={isDeafened}
+                isScreenSharing={isScreenSharing}
+                onToggleMic={() => setIsMicMuted((prev) => !prev)}
+                onToggleDeafen={() => setIsDeafened((prev) => !prev)}
+                onToggleScreenShare={() => setIsScreenSharing((prev) => !prev)}
+                onChangeVolume={handleChangeVolume}
+              />
+            )}
+
+            <ChatFeed
+              channel={activeChannel}
+              messages={channelMessages}
+              compact={isVoiceChannel}
+              onSendMessage={handleSendMessage}
+            />
+          </main>
+        </div>
+      </div>
+    </DesktopGuard>
   );
 }
