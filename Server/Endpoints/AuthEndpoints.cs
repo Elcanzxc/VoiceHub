@@ -18,6 +18,20 @@ public static class AuthEndpoints
     {
         var group = app.MapGroup("/api/auth");
 
+        group.AddEndpointFilter(async (context, next) =>
+        {
+            try
+            {
+                return await next(context);
+            }
+            catch (EmailDeliveryException ex)
+            {
+                return Results.Json(
+                    new ApiErrorResponse(ex.Message),
+                    statusCode: StatusCodes.Status503ServiceUnavailable);
+            }
+        });
+
         group.MapPost("/register/start", StartRegisterAsync);
         group.MapPost("/register/verify", VerifyEmailAsync);
         group.MapPost("/login", LoginAsync);
@@ -105,7 +119,7 @@ public static class AuthEndpoints
         return Results.Ok(new RegisterStartResponse(
             Email: normalizedEmail,
             ExpiresInSeconds: EmailVerificationService.CodeExpirySeconds,
-            SmtpConfigured: emailVerifier.IsSmtpConfigured,
+            SmtpConfigured: devHint is null,
             DevCodeHint: devHint));
     }
 

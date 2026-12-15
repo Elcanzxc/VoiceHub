@@ -57,21 +57,40 @@ public sealed class EmailVerificationService(
 
         if (_smtp.IsConfigured)
         {
-            await SendSmtpEmailAsync(normalizedEmail, plainCode, ct);
-            return null;
+            try
+            {
+                await SendSmtpEmailAsync(normalizedEmail, plainCode, ct);
+                return null;
+            }
+            catch (Exception ex) when (ex is SmtpException or IOException or InvalidOperationException)
+            {
+                logger.LogError(
+                    ex,
+                    "Не удалось отправить код на {Email} через SMTP {Host}:{Port}",
+                    normalizedEmail,
+                    _smtp.Host,
+                    _smtp.Port);
+
+                if (!environment.IsDevelopment())
+                {
+                    throw new EmailDeliveryException(
+                        "Не удалось отправить письмо с кодом. Попробуйте позже или сообщите владельцу сервера.",
+                        ex);
+                }
+            }
         }
 
         if (environment.IsDevelopment())
         {
             logger.LogWarning(
-                "[DEV EMAIL VERIFICATION] Код подтверждения для {Email}: {Code} (SMTP не настроен)",
+                "[DEV EMAIL VERIFICATION] Код подтверждения для {Email}: {Code} (SMTP не настроен или недоступен)",
                 normalizedEmail,
                 plainCode);
             return plainCode;
         }
 
-        throw new InvalidOperationException(
-            "SMTP-сервер не настроен. Заполните секцию Smtp в appsettings.Local.json.");
+        throw new EmailDeliveryException(
+            "Отправка писем на сервере не настроена. Заполните секцию Smtp в appsettings.Local.json.");
     }
 
     public async Task<(bool Success, string? ErrorMessage)> VerifyCodeAsync(
