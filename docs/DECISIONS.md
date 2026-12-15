@@ -47,3 +47,11 @@
 ## ADR-012: SQLite `WAL`, `foreign_keys = ON` и `busy_timeout` на каждое соединение через `DbConnectionInterceptor`
 - **Причина:** По умолчанию SQLite может сбрасывать `foreign_keys` на новых соединениях и выдавать `SQLITE_BUSY` при параллельных обращениях из REST и SignalR-хабов.
 - **Решение:** Подключить `SqlitePragmaInterceptor` (`PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 5000;`) ко всем соединениям `VoiceHubDbContext`.
+
+## ADR-013: Двухканальная авторизация (любая почта с 6-значным кодом + Google OAuth PKCE через системный браузер)
+- **Причина:** Нужна регистрация по любой действующей почте (включая временные почты для тестов) с последующим выбором `@username` и никнейма, а также вход через Google без блокировки встроенных WebView (`disallowed_useragent`) и без вшивания `ClientSecret` в `.exe`.
+- **Решение:** Реализовать отправку 6-значных кодов через SMTP (с показом кода в консоли `Server` в Dev-режиме, пока SMTP не заполнен) и серверный Google OAuth 2.0 (PKCE) с открытием системного браузера через `DesktopBridge.openExternalUrl` и возвратом фокуса через `DesktopBridge.activateWindow`. Секреты хранить в игнорируемом Git файле `Server/appsettings.Local.json`.
+
+## ADR-014: Роли серверов (`owner` / `admin` / `member`), загрузка фото профиля с проверкой magic bytes и `DateTimeOffsetToBinaryConverter`
+- **Причина:** Создавать серверы и звать друзей по коду может каждый, но создавать и удалять комнаты внутри сервера должны только создатель и назначенные им управляющие; также EF Core SQLite не поддерживает `ORDER BY` по строковому `DateTimeOffset`, а при загрузке картинок нельзя доверять `Content-Type`.
+- **Решение:** Закрепить роли `owner`, `admin`, `member` (`CHECK`-ограничение в `ServerMembers`) с делегированием через `PUT /api/servers/{id}/members/{userId}/role`, проверять бинарные сигнатуры `PNG/JPG/WebP/GIF` до `5 МБ` в `ProfileMediaService` и конвертировать `DateTimeOffset` через `DateTimeOffsetToBinaryConverter` в `VoiceHubDbContext`.

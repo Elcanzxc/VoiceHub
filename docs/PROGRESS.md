@@ -11,16 +11,18 @@
 - **Выбор визуального стиля и дизайн-системы:**
   - Через `ui-ux-pro-max` и `Figma` проработаны 6 визуальных миров; утверждено направление **`02 · Spatial Liquid Glass (VisionOS & Aurora)`** (`ADR-010`) и защита раздачи UI проверкой `DesktopBridge` (`ADR-007`).
 - **Итерация 2 — Дизайн-система `Spatial Liquid Glass`, конфиг бренда, защита `DesktopBridge` и ревизия по всем профильным скиллам:**
-  - `Server/`: `SqlitePragmaInterceptor.cs` (`WAL`, `foreign_keys = ON`, `busy_timeout = 5000`, `ADR-012`), `CorsSettings.cs`, асинхронные scope и `CancellationToken` в `ChatHub`/`VoiceHub` (по `sqlite-development`, `dotnet-architect`, `dotnet-backend-patterns`).
-  - `Desktop/`: кастомный заголовок Windows 11 (`ExtendsContentIntoTitleBar`), константы бренда `BrandConstants.cs` и рабочий мост `DesktopBridgeService.cs` (`getAppInfo`, `setWindowTitle` через `AddScriptToExecuteOnDocumentCreatedAsync` + `WebMessageReceived`, `ADR-011`).
-  - `Web/`: палитра Aurora и материалы `.liquid-glass` в `globals.css`, шрифты `Outfit` + `Plus Jakarta Sans` + `Manrope` + `JetBrains Mono`, `BRAND` в `src/config/brand.ts`, `readonly` discriminated unions в `contracts.ts` и `desktop-bridge.d.ts` (по `typescript-pro`), оптимизация рендера и мемоизации в `page.tsx` и `ChannelList.tsx` (по `react-best-practices`), `DesktopGuard`, `ServerSidebar`, `VoiceStage`, `ChatFeed`, `SpatialIcons`.
-  - Проверены `dotnet build VoiceHub.sln` (`0` ошибок/предупреждений), `eslint`, `next build` (`Web/out/index.html`), лимит `< 250` строк на каждый файл, а граф `graphify-out/` обновлён синхронно.
+  - `Server/`: `SqlitePragmaInterceptor.cs` (`WAL`, `foreign_keys = ON`, `busy_timeout = 5000`, `ADR-012`), `CorsSettings.cs`, асинхронные scope в хабах.
+  - `Desktop/`: кастомный заголовок Windows 11 (`ExtendsContentIntoTitleBar`), `BrandConstants.cs` и мост `DesktopBridgeService.cs` (`ADR-011`).
+  - `Web/`: материалы `.liquid-glass`, шрифты, `DesktopGuard`, `ServerSidebar`, `ChannelList`, `VoiceStage`, `ChatFeed`, `SpatialIcons`.
+- **Итерация 3 — Аккаунты (Email с 6-значным кодом + Google OAuth), карточка профиля со своими фото, живые серверы, инвайты и делегирование ролей:**
+  - `Server/`: таблицы `Users`, `EmailVerificationCodes`, `Servers`, `ServerMembers`, `ServerInvites`, `Channels`, `Messages` и миграция `InitialSchema` (`DateTimeOffsetToBinaryConverter`, `CHECK`-ограничения ролей и типов комнат); `JwtTokenService`, `EmailVerificationService` (любые почты вкл. temp-mail через SMTP + Dev-консоль), `GoogleOAuthService` (PKCE), `ProfileMediaService` (проверка magic bytes `PNG/JPG/WebP/GIF` до `5 МБ`), `AuthEndpoints`, `ProfileEndpoints`, `WorkspaceEndpoints`, `ChannelEndpoints` (`ADR-013`, `ADR-014`).
+  - `Desktop/`: добавлены методы `openExternalUrl` и `activateWindow` в `DesktopBridgeService.cs` и `desktop-bridge.d.ts`.
+  - `Web/`: сторы `authStore.ts` и `workspaceStore.ts` на Zustand (`subscribeWithSelector` + `persist`), `apiClient.ts`, `authApi.ts`, стеклянные экраны и модалки `AuthScreen.tsx`, `ProfileModal.tsx`, `ProfileCardPreview.tsx`, `ServerJoinCreateModal.tsx`, `ServerManageModal.tsx`, `ServerMemberList.tsx`, `EmptyWorkspaceCard.tsx` и перевод главного экрана на реальные данные из SQLite.
 
 ## [~] Текущая итерация
-- Живая проверка интерфейса `Spatial Liquid Glass` в окне `VoiceHub.Desktop.exe` и обсуждение следующего шага с пользователем.
+- Живая проверка регистрации/входа, настройки карточки профиля с фото и создания серверов/инвайтов/комнат пользователем, затем обсуждение следующего шага.
 
 ## [ ] Кандидаты на обсуждение следующего шага
-- **Схема БД и аккаунты (EF Core + SQLite):** таблицы `Users`, `Servers`, `ServerMembers`, `Invites`, `Channels`, `Messages`, первая миграция и простая регистрация/вход (JWT) в стиле Spatial Liquid Glass.
-- **Текстовый чат реального времени (`ChatHub`):** подключение `useSignalR.ts` к `Server/` и переписка между окнами с сохранением в SQLite.
-- **Быстрый голосовой прототип (`VoiceHub` + LiveKit в Docker):** комнаты, микрофон, демонстрация экрана и привязка ползунков громкости друзей к реальным WebRTC-потокам.
-- **Нативные функции Windows (`DesktopBridge`):** сворачивание в системный трей и глобальные горячие клавиши мута (`RegisterHotKey`).
+- **Текстовый чат реального времени (`ChatHub` + таблица `Messages`):** хук `useSignalR.ts`, мгновенная переписка между друзьями в каналах с историей из SQLite и отображением аватарок авторов.
+- **Голосовые комнаты и стрим экрана (`VoiceHub` + LiveKit в Docker):** подключение микрофона, демонстрации экрана 60 FPS и привязка ползунков громкости `0–200%` к реальным потокам друзей.
+- **Нативные функции Windows (`DesktopBridge`):** системный трей, уведомления и глобальные горячие клавиши мута микрофона (`RegisterHotKey`).

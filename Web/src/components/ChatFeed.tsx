@@ -2,13 +2,13 @@
 
 import { useState } from "react";
 import { HashIcon, SendIcon, SoundWaveIcon } from "@/components/icons/SpatialIcons";
-import type { PreviewChannelItem, PreviewChatMessage } from "@/types/contracts";
+import type { ChannelDto, PreviewChatMessage } from "@/types/contracts";
 
 interface ChatFeedProps {
-  channel: PreviewChannelItem;
-  messages: readonly PreviewChatMessage[];
-  compact: boolean;
-  onSendMessage: (text: string) => void;
+  readonly channel: ChannelDto;
+  readonly messages: readonly PreviewChatMessage[];
+  readonly compact: boolean;
+  readonly onSendMessage: (text: string) => void;
 }
 
 export function ChatFeed({
@@ -58,8 +58,7 @@ export function ChatFeed({
       <div className="spatial-scroll my-3 flex-1 space-y-2.5 overflow-y-auto pr-1 select-text">
         {messages.length === 0 ? (
           <div className="liquid-glass-subtle rounded-2xl p-4 text-xs leading-relaxed text-sky-100/75">
-            В комнате «{channel.name}» пока тихо. Напиши первое сообщение ниже —
-            проверим, как выглядят стеклянные карточки переписки.
+            В комнате «{channel.name}» пока тихо. Напиши сообщение ниже (синхронизация чата между друзьями через ChatHub — наш следующий шаг).
           </div>
         ) : (
           messages.map((message) => (
@@ -93,7 +92,7 @@ export function ChatFeed({
           onChange={(event) => setDraft(event.target.value)}
           placeholder={`Написать в «${channel.name}»...`}
           aria-label="Текст сообщения"
-          className="h-10 min-w-0 flex-1 rounded-full border border-white/20 bg-white/10 px-4 text-xs text-white placeholder:text-sky-200/55 focus:border-sky-300/70 focus:bg-white/14 focus:outline-none"
+          className="h-10 min-w-0 flex-1 rounded-full border border-white/20 bg-white/10 px-4 text-xs text-white placeholder:text-sky-200/55 focus:border-sky-300/70 focus:bg-white/14 focus:outline-none select-text"
         />
         <button
           type="submit"

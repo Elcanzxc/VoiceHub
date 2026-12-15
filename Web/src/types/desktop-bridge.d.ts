@@ -3,10 +3,18 @@
  * Пополняется синхронно с методами Desktop/Bridge/DesktopBridgeService.cs.
  */
 
-export type DesktopBridgeCommand = {
-  readonly type: "setWindowTitle";
-  readonly title: string;
-};
+export type DesktopBridgeCommand =
+  | {
+      readonly type: "setWindowTitle";
+      readonly title: string;
+    }
+  | {
+      readonly type: "openExternalUrl";
+      readonly url: string;
+    }
+  | {
+      readonly type: "activateWindow";
+    };
 
 export interface DesktopShellInfo {
   readonly isDesktopShell: boolean;
@@ -17,6 +25,8 @@ export interface DesktopShellInfo {
 export interface DesktopBridge {
   getAppInfo(): Promise<DesktopShellInfo>;
   setWindowTitle(title: string): void;
+  openExternalUrl(url: string): void;
+  activateWindow(): void;
 }
 
 export interface ChromeWebViewBridge {

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.UI.Xaml;
 using Microsoft.Web.WebView2.Core;
+using Windows.System;
 
 namespace VoiceHub.Desktop.Bridge;
 
@@ -23,6 +24,12 @@ public static class DesktopBridgeService
                 appVersion: {{appVersionJson}}
               });
 
+              const sendBridgeCommand = (payload) => {
+                if (window.chrome && window.chrome.webview) {
+                  window.chrome.webview.postMessage(JSON.stringify(payload));
+                }
+              };
+
               Object.defineProperty(window, "__VOICEHUB_DESKTOP__", {
                 value: shellInfo,
                 writable: false,
@@ -34,12 +41,21 @@ public static class DesktopBridgeService
                 value: Object.freeze({
                   getAppInfo: () => Promise.resolve(shellInfo),
                   setWindowTitle: (title) => {
-                    if (window.chrome && window.chrome.webview) {
-                      window.chrome.webview.postMessage(JSON.stringify({
-                        type: "setWindowTitle",
-                        title: String(title || "")
-                      }));
-                    }
+                    sendBridgeCommand({
+                      type: "setWindowTitle",
+                      title: String(title || "")
+                    });
+                  },
+                  openExternalUrl: (url) => {
+                    sendBridgeCommand({
+                      type: "openExternalUrl",
+                      url: String(url || "")
+                    });
+                  },
+                  activateWindow: () => {
+                    sendBridgeCommand({
+                      type: "activateWindow"
+                    });
                   }
                 }),
                 writable: false,
@@ -72,13 +88,33 @@ public static class DesktopBridgeService
                 return;
             }
 
-            if (typeProp.GetString() == "setWindowTitle"
-                && root.TryGetProperty("title", out var titleProp))
+            switch (typeProp.GetString())
             {
-                var subTitle = titleProp.GetString()?.Trim();
-                window.Title = string.IsNullOrWhiteSpace(subTitle)
-                    ? BrandConstants.AppName
-                    : $"{BrandConstants.AppName} — {subTitle}";
+                case "setWindowTitle" when root.TryGetProperty("title", out var titleProp):
+                {
+                    var subTitle = titleProp.GetString()?.Trim();
+                    window.Title = string.IsNullOrWhiteSpace(subTitle)
+                        ? BrandConstants.AppName
+                        : $"{BrandConstants.AppName} — {subTitle}";
+                    break;
+                }
+
+                case "openExternalUrl" when root.TryGetProperty("url", out var urlProp):
+                {
+                    var rawUrl = urlProp.GetString();
+                    if (Uri.TryCreate(rawUrl, UriKind.Absolute, out var uri)
+                        && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp))
+                    {
+                        _ = Launcher.LaunchUriAsync(uri);
+                    }
+                    break;
+                }
+
+                case "activateWindow":
+                {
+                    window.DispatcherQueue.TryEnqueue(() => window.Activate());
+                    break;
+                }
             }
         }
         catch (JsonException)

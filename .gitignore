@@ -18,9 +18,13 @@ Thumbs.db
 .env.*
 !.env.example
 appsettings.Local.json
+*.secret
 *.pfx
 *.key
 *.pem
+
+# === Пользовательские загрузки (аватарки и баннеры) ===
+Server/wwwroot/uploads/
 
 # === Граф кода (graphify) ===
 graphify-out/

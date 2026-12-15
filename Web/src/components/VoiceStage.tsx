@@ -7,18 +7,19 @@ import {
   ScreenShareIcon,
   SoundWaveIcon,
 } from "@/components/icons/SpatialIcons";
+import { resolveMediaUrl } from "@/lib/apiClient";
 import type { PreviewParticipant } from "@/types/contracts";
 
 interface VoiceStageProps {
-  channelName: string;
-  participants: readonly PreviewParticipant[];
-  isMicMuted: boolean;
-  isDeafened: boolean;
-  isScreenSharing: boolean;
-  onToggleMic: () => void;
-  onToggleDeafen: () => void;
-  onToggleScreenShare: () => void;
-  onChangeVolume: (participantId: string, volume: number) => void;
+  readonly channelName: string;
+  readonly participants: readonly PreviewParticipant[];
+  readonly isMicMuted: boolean;
+  readonly isDeafened: boolean;
+  readonly isScreenSharing: boolean;
+  readonly onToggleMic: () => void;
+  readonly onToggleDeafen: () => void;
+  readonly onToggleScreenShare: () => void;
+  readonly onChangeVolume: (participantId: string, volume: number) => void;
 }
 
 const SPECTRUM_BARS = [14, 24, 34, 18, 38, 26, 16, 32, 22, 28, 14, 20];
@@ -39,7 +40,6 @@ export function VoiceStage({
       aria-label="Голосовая сцена и демонстрация экрана"
       className="liquid-glass flex min-w-0 flex-1 flex-col justify-between gap-4 rounded-3xl p-5"
     >
-      {/* Aurora Cinema / Acoustic Viewport */}
       <div
         className="relative flex min-h-48 flex-1 flex-col justify-between overflow-hidden rounded-2xl border border-sky-300/25 p-5"
         style={{
@@ -56,7 +56,7 @@ export function VoiceStage({
               }`}
             />
             {isScreenSharing
-              ? "ЭЛЬДЖАН · ЭКРАН 1440p 60 FPS HDR"
+              ? `${channelName.toUpperCase()} · ЭКРАН 1440p 60 FPS`
               : `${channelName.toUpperCase()} · ACOUSTIC STAGE`}
           </span>
 
@@ -82,77 +82,85 @@ export function VoiceStage({
               : "Спокойное голосовое пространство для своей компании"}
           </h1>
           <p className="text-xs leading-relaxed text-sky-100/85 md:text-sm">
-            {isScreenSharing
-              ? "Эфир экрана и голоса друзей в одном стеклянном окне без лишних вкладок. Регулируй громкость каждого участника прямо на его капсуле ниже."
-              : "Включи демонстрацию экрана или выбери любого друга внизу, чтобы настроить его персональную громкость от 0% до 200%."}
+            Участники сервера подгружены из твоей базы SQLite со своими аватарками и никнеймами. Регулируй громкость каждого от 0% до 200% прямо на карточке.
           </p>
         </div>
       </div>
 
-      {/* Speaker Pods Grid with Direct Volume Sliders */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {participants.map((person) => (
-          <div
-            key={person.id}
-            className={`flex flex-col justify-between gap-3 rounded-2xl border p-3.5 transition-all duration-150 ${
-              person.isSpeaking
-                ? "border-sky-300/70 bg-white/14 shadow-[0_8px_24px_rgba(56,189,248,0.18)]"
-                : "border-white/14 bg-white/7 hover:border-white/25"
-            }`}
-          >
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5 overflow-hidden">
-                <div
-                  style={{
-                    backgroundImage: `linear-gradient(135deg, ${person.avatarFrom}, ${person.avatarTo})`,
-                  }}
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-display text-xs font-bold text-white shadow-sm"
-                >
-                  {person.initials}
+        {participants.map((person) => {
+          const avatarSrc = resolveMediaUrl(person.avatarUrl);
+          return (
+            <div
+              key={person.id}
+              className={`flex flex-col justify-between gap-3 rounded-2xl border p-3.5 transition-all duration-150 ${
+                person.isSpeaking
+                  ? "border-sky-300/70 bg-white/14 shadow-[0_8px_24px_rgba(56,189,248,0.18)]"
+                  : "border-white/14 bg-white/7 hover:border-white/25"
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5 overflow-hidden">
+                  {avatarSrc ? (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={avatarSrc}
+                      alt={person.name}
+                      className="h-9 w-9 shrink-0 rounded-full object-cover shadow-sm"
+                    />
+                  ) : (
+                    <div
+                      style={{
+                        backgroundImage: `linear-gradient(135deg, ${person.avatarFrom}, ${person.avatarTo})`,
+                      }}
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-display text-xs font-bold text-white shadow-sm"
+                    >
+                      {person.initials}
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <p className="truncate font-display text-sm font-semibold text-white">
+                      {person.name}
+                    </p>
+                    <p className="truncate text-[11px] text-sky-100/70">
+                      {person.status}
+                    </p>
+                  </div>
                 </div>
-                <div className="min-w-0">
-                  <p className="truncate font-display text-sm font-semibold text-white">
-                    {person.name}
-                  </p>
-                  <p className="truncate text-[11px] text-sky-100/70">
-                    {person.status}
-                  </p>
-                </div>
+                <SoundWaveIcon
+                  className={`h-4 w-4 shrink-0 ${
+                    person.isSpeaking ? "text-emerald-300" : "text-sky-200/35"
+                  }`}
+                />
               </div>
-              <SoundWaveIcon
-                className={`h-4 w-4 shrink-0 ${
-                  person.isSpeaking ? "text-emerald-300" : "text-sky-200/35"
-                }`}
-              />
-            </div>
 
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between font-mono text-[11px]">
-                <span className="text-sky-100/70">{person.pingMs} мс</span>
-                <span className="text-sky-300">{person.volume}%</span>
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between font-mono text-[11px]">
+                  <span className="text-sky-100/70">{person.pingMs} мс</span>
+                  <span className="text-sky-300">{person.volume}%</span>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={200}
+                  value={person.volume}
+                  aria-label={`Громкость участника ${person.name}`}
+                  onChange={(event) =>
+                    onChangeVolume(person.id, Number(event.target.value))
+                  }
+                  style={{
+                    background: `linear-gradient(90deg, #38bdf8 ${
+                      person.volume / 2
+                    }%, rgba(255,255,255,0.16) ${person.volume / 2}%)`,
+                  }}
+                  className="spatial-slider w-full"
+                />
               </div>
-              <input
-                type="range"
-                min={0}
-                max={200}
-                value={person.volume}
-                aria-label={`Громкость участника ${person.name}`}
-                onChange={(event) =>
-                  onChangeVolume(person.id, Number(event.target.value))
-                }
-                style={{
-                  background: `linear-gradient(90deg, #38bdf8 ${
-                    person.volume / 2
-                  }%, rgba(255,255,255,0.16) ${person.volume / 2}%)`,
-                }}
-                className="spatial-slider w-full"
-              />
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
-      {/* Floating Audio & Stream Dock */}
       <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
         <button
           type="button"

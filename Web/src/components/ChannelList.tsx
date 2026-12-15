@@ -1,34 +1,69 @@
 "use client";
 
-import { HashIcon, SoundWaveIcon } from "@/components/icons/SpatialIcons";
+import {
+  HashIcon,
+  KeyInviteIcon,
+  PlusIcon,
+  SettingsSlidersIcon,
+  SoundWaveIcon,
+} from "@/components/icons/SpatialIcons";
 import { BRAND } from "@/config/brand";
-import type { PreviewChannelItem } from "@/types/contracts";
+import { computeInitials, resolveMediaUrl } from "@/lib/apiClient";
+import type {
+  ChannelDto,
+  ServerDetailsDto,
+  UserProfileDto,
+} from "@/types/contracts";
 
 interface ChannelListProps {
-  readonly serverName: string;
-  readonly channels: readonly PreviewChannelItem[];
-  readonly activeChannelId: string;
+  readonly server: ServerDetailsDto | null;
+  readonly channels: readonly ChannelDto[];
+  readonly activeChannelId: string | null;
+  readonly user: UserProfileDto;
   readonly onSelectChannel: (channelId: string) => void;
+  readonly onOpenServerManage: () => void;
+  readonly onOpenProfile: () => void;
 }
 
 export function ChannelList({
-  serverName,
+  server,
   channels,
   activeChannelId,
+  user,
   onSelectChannel,
+  onOpenServerManage,
+  onOpenProfile,
 }: ChannelListProps) {
+  const userAvatar = resolveMediaUrl(user.avatarUrl);
+  const canManageChannels =
+    server?.myRole === "owner" || server?.myRole === "admin";
+
   return (
     <header
       aria-label="Навигация по комнатам сервера"
       className="liquid-glass flex min-h-13 flex-wrap items-center justify-between gap-3 rounded-full px-5 py-2"
     >
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2.5">
         <span className="h-3 w-3 rounded-full bg-gradient-to-br from-sky-300 to-violet-400 shadow-[0_0_12px_rgba(56,189,248,0.75)]" />
         <span className="font-display text-sm font-bold tracking-tight text-white">
           {BRAND.name}
         </span>
-        <span className="text-xs text-sky-200/50">/</span>
-        <span className="text-xs font-medium text-sky-100/90">{serverName}</span>
+
+        {server ? (
+          <>
+            <span className="text-xs text-sky-200/50">/</span>
+            <button
+              type="button"
+              onClick={onOpenServerManage}
+              title="Инвайт-код, участники и настройки сервера"
+              className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/8 px-3 py-1 text-xs font-medium text-sky-100 transition-colors hover:border-sky-300/45 hover:bg-white/15 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300"
+            >
+              <span>{server.name}</span>
+              <KeyInviteIcon className="h-3.5 w-3.5 text-sky-300" />
+              <SettingsSlidersIcon className="h-3.5 w-3.5 text-sky-200/75" />
+            </button>
+          </>
+        ) : null}
       </div>
 
       <nav className="flex flex-wrap items-center gap-1.5" aria-label="Комнаты">
@@ -52,27 +87,56 @@ export function ChannelList({
                 <HashIcon className="h-3.5 w-3.5" />
               )}
               <span>{channel.name}</span>
-              {channel.kind === "voice" ? (
-                <span
-                  className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] ${
-                    isActive
-                      ? "bg-slate-950/20 text-slate-950"
-                      : "bg-sky-400/15 text-sky-200"
-                  }`}
-                >
-                  {channel.activeCount}
-                </span>
-              ) : null}
             </button>
           );
         })}
+
+        {server && canManageChannels ? (
+          <button
+            type="button"
+            onClick={onOpenServerManage}
+            title="Добавить или удалить комнату"
+            aria-label="Управление комнатами"
+            className="flex h-7 w-7 items-center justify-center rounded-full border border-white/15 bg-white/8 text-sky-200 hover:border-sky-300/45 hover:bg-sky-400/20 hover:text-white"
+          >
+            <PlusIcon className="h-3.5 w-3.5" />
+          </button>
+        ) : null}
       </nav>
 
-      <div className="hidden items-center gap-2 md:flex">
-        <span className="flex items-center gap-2 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-3 py-1 font-mono text-[11px] text-emerald-300">
-          <span className="h-2 w-2 rounded-full bg-emerald-400" />
-          RTC 11 мс · Opus
-        </span>
+      <div className="flex items-center gap-2.5">
+        <button
+          type="button"
+          onClick={onOpenProfile}
+          title="Открыть свой профиль и карточку"
+          className="flex items-center gap-2.5 rounded-full border border-white/18 bg-white/9 py-1 pr-3.5 pl-1.5 transition-all hover:border-sky-300/50 hover:bg-white/16 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300"
+        >
+          {userAvatar ? (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img
+              src={userAvatar}
+              alt={user.displayName}
+              className="h-7 w-7 rounded-full object-cover"
+            />
+          ) : (
+            <span
+              style={{
+                backgroundImage: `linear-gradient(135deg, ${user.accentColor}, #6366f1)`,
+              }}
+              className="flex h-7 w-7 items-center justify-center rounded-full font-display text-[11px] font-bold text-white"
+            >
+              {computeInitials(user.displayName)}
+            </span>
+          )}
+          <div className="hidden text-left sm:block">
+            <p className="max-w-28 truncate font-display text-xs leading-tight font-semibold text-white">
+              {user.displayName}
+            </p>
+            <p className="max-w-28 truncate font-mono text-[10px] leading-tight text-sky-300">
+              @{user.username ?? "profile"}
+            </p>
+          </div>
+        </button>
       </div>
     </header>
   );
