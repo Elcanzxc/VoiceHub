@@ -6,6 +6,7 @@ import type { ServerDetailsDto } from "@/types/contracts";
 interface ServerSidebarProps {
   readonly servers: readonly ServerDetailsDto[];
   readonly activeServerId: string | null;
+  readonly onlineUsersByServer: Readonly<Record<string, readonly string[]>>;
   readonly onSelectServer: (serverId: string) => void;
   readonly onOpenAddServer: () => void;
 }
@@ -13,6 +14,7 @@ interface ServerSidebarProps {
 export function ServerSidebar({
   servers,
   activeServerId,
+  onlineUsersByServer,
   onSelectServer,
   onOpenAddServer,
 }: ServerSidebarProps) {
@@ -24,11 +26,12 @@ export function ServerSidebar({
       <div className="spatial-scroll flex max-h-[calc(100vh-11rem)] flex-col items-center gap-3 overflow-y-auto px-0.5">
         {servers.map((server) => {
           const isActive = server.id === activeServerId;
+          const onlineCount = onlineUsersByServer[server.id]?.length ?? 0;
           return (
             <button
               key={server.id}
               type="button"
-              title={`${server.name} · участников: ${server.memberCount}`}
+              title={`${server.name} · ${onlineCount} в сети из ${server.memberCount}`}
               aria-label={`Выбрать сервер ${server.name}`}
               aria-pressed={isActive}
               onClick={() => onSelectServer(server.id)}
@@ -48,7 +51,7 @@ export function ServerSidebar({
               {server.initials}
               <span
                 className={`absolute -right-0.5 -bottom-0.5 h-3 w-3 rounded-full border-2 border-[#0e1930] ${
-                  isActive ? "bg-emerald-400" : "bg-sky-300/75"
+                  onlineCount > 0 ? "bg-emerald-400" : "bg-slate-500"
                 }`}
               />
             </button>

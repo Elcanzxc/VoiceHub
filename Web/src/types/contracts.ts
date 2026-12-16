@@ -9,20 +9,20 @@ export interface HealthResponse {
   readonly timestampUtc: string;
 }
 
-export interface ChatHubServerMethods {
-  PingAsync(): Promise<string>;
-}
-
-export interface VoiceHubServerMethods {
-  PingAsync(): Promise<string>;
-}
-
 export interface ApiErrorResponse {
   readonly error: string;
 }
 
 export type ServerRole = "owner" | "admin" | "member";
 export type ChannelKind = "text" | "voice";
+export type ChatMediaKind = "image" | "video";
+export type ChatReactionKey =
+  | "heart"
+  | "fire"
+  | "like"
+  | "laugh"
+  | "wow"
+  | "check";
 
 export interface RegisterStartRequest {
   readonly email: string;
@@ -147,11 +147,117 @@ export interface UpdateMemberRoleRequest {
   readonly role: "admin" | "member";
 }
 
+export interface UploadedAttachmentDto {
+  readonly fileUrl: string;
+  readonly fileName: string;
+  readonly mediaKind: ChatMediaKind;
+  readonly mimeType: string;
+  readonly sizeBytes: number;
+}
+
+export interface MessageAttachmentDto {
+  readonly id: string;
+  readonly fileUrl: string;
+  readonly fileName: string;
+  readonly mediaKind: ChatMediaKind;
+  readonly mimeType: string;
+  readonly sizeBytes: number;
+}
+
+export interface MessageReactionDto {
+  readonly key: ChatReactionKey;
+  readonly count: number;
+  readonly userIds: readonly string[];
+}
+
+export interface MessageReplyPreviewDto {
+  readonly messageId: string;
+  readonly authorId: string;
+  readonly authorName: string;
+  readonly authorColor: string;
+  readonly contentSnippet: string;
+  readonly hasAttachments: boolean;
+}
+
+export interface ChatMessageDto {
+  readonly id: string;
+  readonly serverId: string;
+  readonly channelId: string;
+  readonly authorId: string;
+  readonly authorName: string;
+  readonly authorUsername: string | null;
+  readonly authorColor: string;
+  readonly authorAvatarUrl: string | null;
+  readonly content: string;
+  readonly isPinned: boolean;
+  readonly createdAtUtc: string;
+  readonly editedAtUtc: string | null;
+  readonly replyTo: MessageReplyPreviewDto | null;
+  readonly attachments: readonly MessageAttachmentDto[];
+  readonly reactions: readonly MessageReactionDto[];
+}
+
+export interface ChatHistoryResponse {
+  readonly messages: readonly ChatMessageDto[];
+  readonly hasMore: boolean;
+}
+
+export interface SendMessageRequest {
+  readonly channelId: string;
+  readonly content: string;
+  readonly replyToMessageId?: string | null;
+  readonly attachments?: readonly UploadedAttachmentDto[];
+}
+
+export interface EditMessageRequest {
+  readonly messageId: string;
+  readonly content: string;
+}
+
+export interface MessageDeletedEventDto {
+  readonly serverId: string;
+  readonly channelId: string;
+  readonly messageId: string;
+}
+
+export interface TypingEventDto {
+  readonly serverId: string;
+  readonly channelId: string;
+  readonly userId: string;
+  readonly displayName: string;
+}
+
+export interface PresenceSnapshotDto {
+  readonly serverId: string;
+  readonly onlineUserIds: readonly string[];
+}
+
+export interface WorkspaceChangedEventDto {
+  readonly serverId: string;
+  readonly reason: string;
+}
+
+export interface ChatHubServerMethods {
+  PingAsync(): Promise<string>;
+  JoinServerGroupAsync(serverId: string): Promise<void>;
+  SendMessageAsync(request: SendMessageRequest): Promise<ChatMessageDto>;
+  EditMessageAsync(request: EditMessageRequest): Promise<ChatMessageDto>;
+  DeleteMessageAsync(messageId: string): Promise<void>;
+  ToggleReactionAsync(messageId: string, reactionKey: ChatReactionKey): Promise<void>;
+  TogglePinMessageAsync(messageId: string): Promise<void>;
+  SendTypingAsync(channelId: string): Promise<void>;
+}
+
+export interface VoiceHubServerMethods {
+  PingAsync(): Promise<string>;
+}
+
 export interface PreviewParticipant {
   readonly id: string;
   readonly name: string;
   readonly initials: string;
   readonly avatarUrl?: string | null;
+  readonly isOnline?: boolean;
   readonly status: string;
   readonly pingMs: number;
   readonly isSpeaking: boolean;
@@ -159,13 +265,4 @@ export interface PreviewParticipant {
   readonly volume: number;
   readonly avatarFrom: string;
   readonly avatarTo: string;
-}
-
-export interface PreviewChatMessage {
-  readonly id: string;
-  readonly channelId: string;
-  readonly author: string;
-  readonly authorColor: string;
-  readonly text: string;
-  readonly timestamp: string;
 }

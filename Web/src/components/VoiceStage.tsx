@@ -101,23 +101,30 @@ export function VoiceStage({
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5 overflow-hidden">
-                  {avatarSrc ? (
-                    /* eslint-disable-next-line @next/next/no-img-element */
-                    <img
-                      src={avatarSrc}
-                      alt={person.name}
-                      className="h-9 w-9 shrink-0 rounded-full object-cover shadow-sm"
+                  <div className="relative shrink-0">
+                    {avatarSrc ? (
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img
+                        src={avatarSrc}
+                        alt={person.name}
+                        className="h-9 w-9 rounded-full object-cover shadow-sm"
+                      />
+                    ) : (
+                      <div
+                        style={{
+                          backgroundImage: `linear-gradient(135deg, ${person.avatarFrom}, ${person.avatarTo})`,
+                        }}
+                        className="flex h-9 w-9 items-center justify-center rounded-full font-display text-xs font-bold text-white shadow-sm"
+                      >
+                        {person.initials}
+                      </div>
+                    )}
+                    <span
+                      className={`absolute -right-0.5 -bottom-0.5 h-3 w-3 rounded-full border-2 border-[#0e1930] ${
+                        person.isOnline ? "bg-emerald-400" : "bg-slate-500"
+                      }`}
                     />
-                  ) : (
-                    <div
-                      style={{
-                        backgroundImage: `linear-gradient(135deg, ${person.avatarFrom}, ${person.avatarTo})`,
-                      }}
-                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-display text-xs font-bold text-white shadow-sm"
-                    >
-                      {person.initials}
-                    </div>
-                  )}
+                  </div>
                   <div className="min-w-0">
                     <p className="truncate font-display text-sm font-semibold text-white">
                       {person.name}

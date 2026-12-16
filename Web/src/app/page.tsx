@@ -12,10 +12,12 @@ import { ServerManageModal } from "@/components/modals/ServerManageModal";
 import { ServerSidebar } from "@/components/ServerSidebar";
 import { VoiceStage } from "@/components/VoiceStage";
 import { BRAND } from "@/config/brand";
+import { useSignalR } from "@/hooks/useSignalR";
 import { computeInitials } from "@/lib/apiClient";
 import { useAuthStore } from "@/store/authStore";
+import { useChatStore } from "@/store/chatStore";
 import { useWorkspaceStore } from "@/store/workspaceStore";
-import type { PreviewChatMessage, PreviewParticipant } from "@/types/contracts";
+import type { PreviewParticipant } from "@/types/contracts";
 
 export default function HomePage() {
   const accessToken = useAuthStore((s) => s.accessToken);
@@ -32,8 +34,15 @@ export default function HomePage() {
   const selectChannel = useWorkspaceStore((s) => s.selectChannel);
   const resetWorkspace = useWorkspaceStore((s) => s.resetWorkspace);
 
+  const onlineUsersByServer = useChatStore((s) => s.onlineUsersByServer);
+  const unreadByChannel = useChatStore((s) => s.unreadByChannel);
+  const loadChannelData = useChatStore((s) => s.loadChannelData);
+  const markChannelRead = useChatStore((s) => s.markChannelRead);
+  const setReplyingTo = useChatStore((s) => s.setReplyingTo);
+  const setEditingMessage = useChatStore((s) => s.setEditingMessage);
+  const resetChat = useChatStore((s) => s.resetChat);
+
   const [volumes, setVolumes] = useState<Readonly<Record<string, number>>>({});
-  const [messages, setMessages] = useState<readonly PreviewChatMessage[]>([]);
   const [isMicMuted, setIsMicMuted] = useState(false);
   const [isDeafened, setIsDeafened] = useState(false);
   const [isScreenSharing, setIsScreenSharing] = useState(false);
@@ -41,6 +50,13 @@ export default function HomePage() {
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [addServerTab, setAddServerTab] = useState<"create" | "join" | null>(null);
   const [isManageServerOpen, setIsManageServerOpen] = useState(false);
+
+  const isRealtimeReady = Boolean(accessToken && user?.isProfileCompleted);
+  const realtime = useSignalR({
+    token: accessToken,
+    currentUserId: user?.id ?? null,
+    enabled: isRealtimeReady,
+  });
 
   useEffect(() => {
     void initializeAuth();
@@ -66,6 +82,13 @@ export default function HomePage() {
   );
 
   useEffect(() => {
+    if (accessToken && activeChannel) {
+      void loadChannelData(accessToken, activeChannel.id);
+      markChannelRead(activeChannel.id);
+    }
+  }, [accessToken, activeChannel, loadChannelData, markChannelRead]);
+
+  useEffect(() => {
     if (activeServer && activeChannel) {
       window.desktopBridge?.setWindowTitle(
         `${activeServer.name} · ${activeChannel.name}`
@@ -75,67 +98,50 @@ export default function HomePage() {
     }
   }, [activeServer, activeChannel]);
 
+  const activeServerOnlineIds = useMemo(
+    () =>
+      activeServer ? (onlineUsersByServer[activeServer.id] ?? []) : [],
+    [activeServer, onlineUsersByServer]
+  );
+
   const stageParticipants: readonly PreviewParticipant[] = useMemo(() => {
     if (!activeServer) {
       return [];
     }
-    return activeServer.members.map((member, index) => ({
-      id: member.userId,
-      name: member.displayName,
-      initials: computeInitials(member.displayName),
-      avatarUrl: member.avatarUrl,
-      status: member.bio || (member.username ? `@${member.username}` : "В сети"),
-      pingMs: 11 + index * 3,
-      isSpeaking: index === 0 && !isMicMuted,
-      isStreaming: index === 0 && isScreenSharing,
-      volume: volumes[member.userId] ?? 100,
-      avatarFrom: member.accentColor || "#38BDF8",
-      avatarTo: "#6366F1",
-    }));
-  }, [activeServer, isMicMuted, isScreenSharing, volumes]);
-
-  const channelMessages = useMemo(
-    () =>
-      activeChannel
-        ? messages.filter((m) => m.channelId === activeChannel.id)
-        : [],
-    [messages, activeChannel]
-  );
+    const onlineSet = new Set(activeServerOnlineIds);
+    return activeServer.members.map((member, index) => {
+      const isOnline = onlineSet.has(member.userId);
+      return {
+        id: member.userId,
+        name: member.displayName,
+        initials: computeInitials(member.displayName),
+        avatarUrl: member.avatarUrl,
+        isOnline,
+        status: isOnline
+          ? member.bio || (member.username ? `@${member.username}` : "В сети")
+          : "Не в сети",
+        pingMs: isOnline ? 11 + index * 3 : 0,
+        isSpeaking: isOnline && index === 0 && !isMicMuted,
+        isStreaming: isOnline && index === 0 && isScreenSharing,
+        volume: volumes[member.userId] ?? 100,
+        avatarFrom: member.accentColor || "#38BDF8",
+        avatarTo: "#6366F1",
+      };
+    });
+  }, [activeServer, activeServerOnlineIds, isMicMuted, isScreenSharing, volumes]);
 
   const handleLogout = useCallback(() => {
     setIsProfileOpen(false);
     setIsManageServerOpen(false);
     setAddServerTab(null);
+    resetChat();
     resetWorkspace();
     logout();
-  }, [logout, resetWorkspace]);
+  }, [logout, resetChat, resetWorkspace]);
 
   const handleChangeVolume = useCallback((participantId: string, volume: number) => {
     setVolumes((prev) => ({ ...prev, [participantId]: volume }));
   }, []);
-
-  const handleSendMessage = useCallback(
-    (text: string) => {
-      if (!activeChannel || !user) {
-        return;
-      }
-      const now = new Date();
-      const hh = String(now.getHours()).padStart(2, "0");
-      const mm = String(now.getMinutes()).padStart(2, "0");
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: `local-${now.getTime()}`,
-          channelId: activeChannel.id,
-          author: user.displayName,
-          authorColor: user.accentColor || "#38BDF8",
-          text,
-          timestamp: `${hh}:${mm}`,
-        },
-      ]);
-    },
-    [activeChannel, user]
-  );
 
   return (
     <DesktopGuard>
@@ -156,8 +162,14 @@ export default function HomePage() {
             server={activeServer}
             channels={activeServer?.channels ?? []}
             activeChannelId={activeChannel?.id ?? null}
+            unreadByChannel={unreadByChannel}
+            onlineCount={activeServerOnlineIds.length}
             user={user}
-            onSelectChannel={selectChannel}
+            onSelectChannel={(id) => {
+              setReplyingTo(null);
+              setEditingMessage(null);
+              selectChannel(id);
+            }}
             onOpenServerManage={() => setIsManageServerOpen(true)}
             onOpenProfile={() => setIsProfileOpen(true)}
           />
@@ -166,7 +178,12 @@ export default function HomePage() {
             <ServerSidebar
               servers={servers}
               activeServerId={activeServer?.id ?? null}
-              onSelectServer={selectServer}
+              onlineUsersByServer={onlineUsersByServer}
+              onSelectServer={(id) => {
+                setReplyingTo(null);
+                setEditingMessage(null);
+                selectServer(id);
+              }}
               onOpenAddServer={() => setAddServerTab("create")}
             />
 
@@ -194,10 +211,13 @@ export default function HomePage() {
                   ) : null}
 
                   <ChatFeed
+                    key={activeChannel.id}
+                    token={accessToken}
+                    server={activeServer}
                     channel={activeChannel}
-                    messages={channelMessages}
+                    currentUserId={user.id}
                     compact={activeChannel.kind === "voice"}
-                    onSendMessage={handleSendMessage}
+                    realtime={realtime}
                   />
                 </>
               )}

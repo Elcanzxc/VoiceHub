@@ -1,8 +1,10 @@
 using System.Security.Claims;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using VoiceHub.Server.Contracts;
 using VoiceHub.Server.Data;
 using VoiceHub.Server.Data.Entities;
+using VoiceHub.Server.Hubs;
 using VoiceHub.Server.Services;
 
 namespace VoiceHub.Server.Endpoints;
@@ -25,6 +27,7 @@ public static class ChannelEndpoints
         CreateChannelRequest request,
         ClaimsPrincipal principal,
         VoiceHubDbContext db,
+        IHubContext<ChatHub, IChatClient> chatHub,
         CancellationToken ct)
     {
         if (!principal.TryGetUserId(out var callerId))
@@ -73,6 +76,9 @@ public static class ChannelEndpoints
         db.Channels.Add(channel);
         await db.SaveChangesAsync(ct);
 
+        await chatHub.Clients.Group(ChatHub.ServerGroup(serverId))
+            .WorkspaceChanged(new WorkspaceChangedEventDto(serverId, "channel_created"));
+
         return Results.Ok(new ChannelDto(channel.Id, channel.ServerId, channel.Name, channel.Kind, channel.Position));
     }
 
@@ -81,6 +87,8 @@ public static class ChannelEndpoints
         Guid channelId,
         ClaimsPrincipal principal,
         VoiceHubDbContext db,
+        ChatMediaService chatMediaService,
+        IHubContext<ChatHub, IChatClient> chatHub,
         CancellationToken ct)
     {
         if (!principal.TryGetUserId(out var callerId))
@@ -113,8 +121,19 @@ public static class ChannelEndpoints
             return Results.NotFound(new ApiErrorResponse("Комната не найдена."));
         }
 
+        var attachmentUrls = await db.MessageAttachments
+            .AsNoTracking()
+            .Where(a => a.Message!.ChannelId == channelId)
+            .Select(a => a.FileUrl)
+            .ToListAsync(ct);
+
         db.Channels.Remove(channel);
         await db.SaveChangesAsync(ct);
+
+        chatMediaService.DeleteMediaFiles(attachmentUrls);
+        await chatHub.Clients.Group(ChatHub.ServerGroup(serverId))
+            .WorkspaceChanged(new WorkspaceChangedEventDto(serverId, "channel_deleted"));
+
         return Results.NoContent();
     }
 }

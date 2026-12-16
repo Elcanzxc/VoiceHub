@@ -1,8 +1,10 @@
 using System.Security.Claims;
 using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using VoiceHub.Server.Contracts;
 using VoiceHub.Server.Data;
+using VoiceHub.Server.Hubs;
 using VoiceHub.Server.Services;
 
 namespace VoiceHub.Server.Endpoints;
@@ -33,6 +35,7 @@ public static partial class ProfileEndpoints
         UpdateProfileRequest request,
         ClaimsPrincipal principal,
         VoiceHubDbContext db,
+        IHubContext<ChatHub, IChatClient> chatHub,
         CancellationToken ct)
     {
         if (!principal.TryGetUserId(out var userId))
@@ -94,6 +97,7 @@ public static partial class ProfileEndpoints
         user.IsProfileCompleted = true;
 
         await db.SaveChangesAsync(ct);
+        await NotifyUserServersAsync(db, chatHub, userId, ct);
         return Results.Ok(WorkspaceMapper.ToProfileDto(user));
     }
 
@@ -102,16 +106,18 @@ public static partial class ProfileEndpoints
         ClaimsPrincipal principal,
         VoiceHubDbContext db,
         ProfileMediaService mediaService,
+        IHubContext<ChatHub, IChatClient> chatHub,
         CancellationToken ct) =>
-        UploadProfileImageCoreAsync(file, "avatars", isAvatar: true, principal, db, mediaService, ct);
+        UploadProfileImageCoreAsync(file, "avatars", isAvatar: true, principal, db, mediaService, chatHub, ct);
 
     private static Task<IResult> UploadBannerAsync(
         IFormFile file,
         ClaimsPrincipal principal,
         VoiceHubDbContext db,
         ProfileMediaService mediaService,
+        IHubContext<ChatHub, IChatClient> chatHub,
         CancellationToken ct) =>
-        UploadProfileImageCoreAsync(file, "banners", isAvatar: false, principal, db, mediaService, ct);
+        UploadProfileImageCoreAsync(file, "banners", isAvatar: false, principal, db, mediaService, chatHub, ct);
 
     private static async Task<IResult> UploadProfileImageCoreAsync(
         IFormFile file,
@@ -120,6 +126,7 @@ public static partial class ProfileEndpoints
         ClaimsPrincipal principal,
         VoiceHubDbContext db,
         ProfileMediaService mediaService,
+        IHubContext<ChatHub, IChatClient> chatHub,
         CancellationToken ct)
     {
         if (!principal.TryGetUserId(out var userId))
@@ -150,6 +157,7 @@ public static partial class ProfileEndpoints
         }
 
         await db.SaveChangesAsync(ct);
+        await NotifyUserServersAsync(db, chatHub, userId, ct);
         return Results.Ok(WorkspaceMapper.ToProfileDto(user));
     }
 
@@ -157,6 +165,7 @@ public static partial class ProfileEndpoints
         ClaimsPrincipal principal,
         VoiceHubDbContext db,
         ProfileMediaService mediaService,
+        IHubContext<ChatHub, IChatClient> chatHub,
         CancellationToken ct)
     {
         if (!principal.TryGetUserId(out var userId))
@@ -173,6 +182,7 @@ public static partial class ProfileEndpoints
         mediaService.DeleteLocalUpload(user.AvatarUrl);
         user.AvatarUrl = null;
         await db.SaveChangesAsync(ct);
+        await NotifyUserServersAsync(db, chatHub, userId, ct);
         return Results.Ok(WorkspaceMapper.ToProfileDto(user));
     }
 
@@ -180,6 +190,7 @@ public static partial class ProfileEndpoints
         ClaimsPrincipal principal,
         VoiceHubDbContext db,
         ProfileMediaService mediaService,
+        IHubContext<ChatHub, IChatClient> chatHub,
         CancellationToken ct)
     {
         if (!principal.TryGetUserId(out var userId))
@@ -196,6 +207,26 @@ public static partial class ProfileEndpoints
         mediaService.DeleteLocalUpload(user.BannerUrl);
         user.BannerUrl = null;
         await db.SaveChangesAsync(ct);
+        await NotifyUserServersAsync(db, chatHub, userId, ct);
         return Results.Ok(WorkspaceMapper.ToProfileDto(user));
+    }
+
+    private static async Task NotifyUserServersAsync(
+        VoiceHubDbContext db,
+        IHubContext<ChatHub, IChatClient> chatHub,
+        Guid userId,
+        CancellationToken ct)
+    {
+        var serverIds = await db.ServerMembers
+            .AsNoTracking()
+            .Where(m => m.UserId == userId)
+            .Select(m => m.ServerId)
+            .ToListAsync(ct);
+
+        foreach (var serverId in serverIds)
+        {
+            await chatHub.Clients.Group(ChatHub.ServerGroup(serverId))
+                .WorkspaceChanged(new WorkspaceChangedEventDto(serverId, "profile_updated"));
+        }
     }
 }

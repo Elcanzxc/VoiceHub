@@ -208,6 +208,7 @@ export function ServerManageModal({
         </div>
 
         <ServerMemberList
+          serverId={server.id}
           members={server.members}
           currentUserId={currentUserId}
           isOwner={isOwner}

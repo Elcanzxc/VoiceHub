@@ -1,6 +1,7 @@
 "use client";
 
 import { computeInitials, resolveMediaUrl } from "@/lib/apiClient";
+import { useChatStore } from "@/store/chatStore";
 import type { ServerMemberDto, ServerRole } from "@/types/contracts";
 
 export const ROLE_LABELS: Record<ServerRole, string> = {
@@ -9,7 +10,10 @@ export const ROLE_LABELS: Record<ServerRole, string> = {
   member: "Участник",
 };
 
+const EMPTY_ONLINE: readonly string[] = [];
+
 interface ServerMemberListProps {
+  readonly serverId: string;
   readonly members: readonly ServerMemberDto[];
   readonly currentUserId: string;
   readonly isOwner: boolean;
@@ -18,22 +22,29 @@ interface ServerMemberListProps {
 }
 
 export function ServerMemberList({
+  serverId,
   members,
   currentUserId,
   isOwner,
   isMutating,
   onSetRole,
 }: ServerMemberListProps) {
+  const onlineIds = useChatStore(
+    (s) => s.onlineUsersByServer[serverId] ?? EMPTY_ONLINE
+  );
+  const onlineSet = new Set(onlineIds);
+
   return (
     <div className="space-y-2.5">
       <h3 className="font-display text-xs font-bold tracking-wide text-sky-200 uppercase">
-        Участники ({members.length})
+        Участники ({members.length}) · В сети: {onlineIds.length}
       </h3>
       <div className="space-y-2">
         {members.map((member) => {
           const avatar = resolveMediaUrl(member.avatarUrl);
           const banner = resolveMediaUrl(member.bannerUrl);
           const isSelf = member.userId === currentUserId;
+          const isOnline = onlineSet.has(member.userId);
           const nextRole = member.role === "admin" ? "member" : "admin";
 
           return (
@@ -49,27 +60,43 @@ export function ServerMemberList({
               className="flex items-center justify-between gap-3 rounded-2xl border border-white/12 bg-white/7 bg-cover bg-center px-3.5 py-2.5"
             >
               <div className="flex items-center gap-3 overflow-hidden">
-                {avatar ? (
-                  /* eslint-disable-next-line @next/next/no-img-element */
-                  <img
-                    src={avatar}
-                    alt={member.displayName}
-                    className="h-9 w-9 shrink-0 rounded-full object-cover"
+                <div className="relative shrink-0">
+                  {avatar ? (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={avatar}
+                      alt={member.displayName}
+                      className="h-9 w-9 rounded-full object-cover"
+                    />
+                  ) : (
+                    <div
+                      style={{
+                        backgroundImage: `linear-gradient(135deg, ${member.accentColor}, #6366f1)`,
+                      }}
+                      className="flex h-9 w-9 items-center justify-center rounded-full font-display text-xs font-bold text-white"
+                    >
+                      {computeInitials(member.displayName)}
+                    </div>
+                  )}
+                  <span
+                    className={`absolute -right-0.5 -bottom-0.5 h-3 w-3 rounded-full border-2 border-[#0e1930] ${
+                      isOnline ? "bg-emerald-400" : "bg-slate-500"
+                    }`}
                   />
-                ) : (
-                  <div
-                    style={{
-                      backgroundImage: `linear-gradient(135deg, ${member.accentColor}, #6366f1)`,
-                    }}
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-display text-xs font-bold text-white"
-                  >
-                    {computeInitials(member.displayName)}
-                  </div>
-                )}
+                </div>
                 <div className="min-w-0">
-                  <p className="truncate font-display text-xs font-semibold text-white">
-                    {member.displayName} {isSelf ? "(вы)" : ""}
-                  </p>
+                  <div className="flex items-center gap-1.5">
+                    <p className="truncate font-display text-xs font-semibold text-white">
+                      {member.displayName} {isSelf ? "(вы)" : ""}
+                    </p>
+                    <span
+                      className={`text-[10px] ${
+                        isOnline ? "text-emerald-300" : "text-sky-200/45"
+                      }`}
+                    >
+                      {isOnline ? "в сети" : "не в сети"}
+                    </span>
+                  </div>
                   <p className="truncate text-[11px] text-sky-200/75">
                     {member.username ? `@${member.username}` : "профиль настраивается"}
                     {member.bio ? ` · ${member.bio}` : ""}

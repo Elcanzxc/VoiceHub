@@ -14,11 +14,14 @@ using VoiceRoomHub = VoiceHub.Server.Hubs.VoiceHub;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: true);
+builder.Configuration
+    .AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: true)
+    .AddEnvironmentVariables();
 
 var webRootPath = Path.Combine(builder.Environment.ContentRootPath, "wwwroot");
 Directory.CreateDirectory(Path.Combine(webRootPath, "uploads", "avatars"));
 Directory.CreateDirectory(Path.Combine(webRootPath, "uploads", "banners"));
+Directory.CreateDirectory(Path.Combine(webRootPath, "uploads", "chat"));
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? "Data Source=voicehub.db;Foreign Keys=True;Pooling=True";
@@ -37,6 +40,9 @@ builder.Services.AddSingleton<JwtTokenService>();
 builder.Services.AddScoped<EmailVerificationService>();
 builder.Services.AddSingleton<GoogleOAuthService>();
 builder.Services.AddSingleton<ProfileMediaService>();
+builder.Services.AddSingleton<PresenceTracker>();
+builder.Services.AddSingleton<ChatMediaService>();
+builder.Services.AddScoped<ChatMessageService>();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer();
@@ -117,6 +123,7 @@ app.MapAuthEndpoints();
 app.MapProfileEndpoints();
 app.MapWorkspaceEndpoints();
 app.MapChannelEndpoints();
+app.MapChatEndpoints();
 
 app.MapHub<ChatHub>("/hubs/chat");
 app.MapHub<VoiceRoomHub>("/hubs/voice");

@@ -87,6 +87,51 @@ namespace VoiceHub.Server.Data.Migrations
                     b.ToTable("EmailVerificationCodes", (string)null);
                 });
 
+            modelBuilder.Entity("VoiceHub.Server.Data.Entities.MessageAttachmentEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("CreatedAtUtc")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("FileUrl")
+                        .IsRequired()
+                        .HasMaxLength(512)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("MediaKind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("MessageId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("MimeType")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MessageId");
+
+                    b.ToTable("MessageAttachments", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_MessageAttachments_MediaKind", "MediaKind IN ('image', 'video')");
+                        });
+                });
+
             modelBuilder.Entity("VoiceHub.Server.Data.Entities.MessageEntity", b =>
                 {
                     b.Property<Guid>("Id")
@@ -107,13 +152,51 @@ namespace VoiceHub.Server.Data.Migrations
                     b.Property<long>("CreatedAtUtc")
                         .HasColumnType("INTEGER");
 
+                    b.Property<long?>("EditedAtUtc")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsPinned")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid?>("ReplyToMessageId")
+                        .HasColumnType("TEXT");
+
                     b.HasKey("Id");
 
                     b.HasIndex("AuthorId");
 
+                    b.HasIndex("ReplyToMessageId");
+
                     b.HasIndex("ChannelId", "CreatedAtUtc");
 
+                    b.HasIndex("ChannelId", "IsPinned");
+
                     b.ToTable("Messages", (string)null);
+                });
+
+            modelBuilder.Entity("VoiceHub.Server.Data.Entities.MessageReactionEntity", b =>
+                {
+                    b.Property<Guid>("MessageId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ReactionKey")
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("CreatedAtUtc")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("MessageId", "UserId", "ReactionKey");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("MessageReactions", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_MessageReactions_Key", "ReactionKey IN ('heart', 'fire', 'like', 'laugh', 'wow', 'check')");
+                        });
                 });
 
             modelBuilder.Entity("VoiceHub.Server.Data.Entities.ServerEntity", b =>
@@ -288,6 +371,17 @@ namespace VoiceHub.Server.Data.Migrations
                     b.Navigation("Server");
                 });
 
+            modelBuilder.Entity("VoiceHub.Server.Data.Entities.MessageAttachmentEntity", b =>
+                {
+                    b.HasOne("VoiceHub.Server.Data.Entities.MessageEntity", "Message")
+                        .WithMany("Attachments")
+                        .HasForeignKey("MessageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Message");
+                });
+
             modelBuilder.Entity("VoiceHub.Server.Data.Entities.MessageEntity", b =>
                 {
                     b.HasOne("VoiceHub.Server.Data.Entities.UserEntity", "Author")
@@ -302,9 +396,35 @@ namespace VoiceHub.Server.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("VoiceHub.Server.Data.Entities.MessageEntity", "ReplyToMessage")
+                        .WithMany()
+                        .HasForeignKey("ReplyToMessageId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("Author");
 
                     b.Navigation("Channel");
+
+                    b.Navigation("ReplyToMessage");
+                });
+
+            modelBuilder.Entity("VoiceHub.Server.Data.Entities.MessageReactionEntity", b =>
+                {
+                    b.HasOne("VoiceHub.Server.Data.Entities.MessageEntity", "Message")
+                        .WithMany("Reactions")
+                        .HasForeignKey("MessageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("VoiceHub.Server.Data.Entities.UserEntity", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Message");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("VoiceHub.Server.Data.Entities.ServerEntity", b =>
@@ -351,6 +471,13 @@ namespace VoiceHub.Server.Data.Migrations
             modelBuilder.Entity("VoiceHub.Server.Data.Entities.ChannelEntity", b =>
                 {
                     b.Navigation("Messages");
+                });
+
+            modelBuilder.Entity("VoiceHub.Server.Data.Entities.MessageEntity", b =>
+                {
+                    b.Navigation("Attachments");
+
+                    b.Navigation("Reactions");
                 });
 
             modelBuilder.Entity("VoiceHub.Server.Data.Entities.ServerEntity", b =>

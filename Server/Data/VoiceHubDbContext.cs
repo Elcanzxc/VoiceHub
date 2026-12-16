@@ -23,6 +23,10 @@ public sealed class VoiceHubDbContext(DbContextOptions<VoiceHubDbContext> option
 
     public DbSet<MessageEntity> Messages => Set<MessageEntity>();
 
+    public DbSet<MessageAttachmentEntity> MessageAttachments => Set<MessageAttachmentEntity>();
+
+    public DbSet<MessageReactionEntity> MessageReactions => Set<MessageReactionEntity>();
+
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
         configurationBuilder
@@ -137,6 +141,7 @@ public sealed class VoiceHubDbContext(DbContextOptions<VoiceHubDbContext> option
             entity.HasKey(m => m.Id);
             entity.Property(m => m.Content).HasMaxLength(4000).IsRequired();
             entity.HasIndex(m => new { m.ChannelId, m.CreatedAtUtc });
+            entity.HasIndex(m => new { m.ChannelId, m.IsPinned });
 
             entity.HasOne(m => m.Channel)
                 .WithMany(c => c.Messages)
@@ -147,6 +152,51 @@ public sealed class VoiceHubDbContext(DbContextOptions<VoiceHubDbContext> option
                 .WithMany()
                 .HasForeignKey(m => m.AuthorId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(m => m.ReplyToMessage)
+                .WithMany()
+                .HasForeignKey(m => m.ReplyToMessageId)
+                .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<MessageAttachmentEntity>(entity =>
+        {
+            entity.ToTable("MessageAttachments", table =>
+                table.HasCheckConstraint(
+                    "CK_MessageAttachments_MediaKind",
+                    "MediaKind IN ('image', 'video')"));
+
+            entity.HasKey(a => a.Id);
+            entity.Property(a => a.FileUrl).HasMaxLength(512).IsRequired();
+            entity.Property(a => a.FileName).HasMaxLength(256).IsRequired();
+            entity.Property(a => a.MediaKind).HasMaxLength(16).IsRequired();
+            entity.Property(a => a.MimeType).HasMaxLength(64).IsRequired();
+
+            entity.HasOne(a => a.Message)
+                .WithMany(m => m.Attachments)
+                .HasForeignKey(a => a.MessageId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<MessageReactionEntity>(entity =>
+        {
+            entity.ToTable("MessageReactions", table =>
+                table.HasCheckConstraint(
+                    "CK_MessageReactions_Key",
+                    "ReactionKey IN ('heart', 'fire', 'like', 'laugh', 'wow', 'check')"));
+
+            entity.HasKey(r => new { r.MessageId, r.UserId, r.ReactionKey });
+            entity.Property(r => r.ReactionKey).HasMaxLength(16).IsRequired();
+
+            entity.HasOne(r => r.Message)
+                .WithMany(m => m.Reactions)
+                .HasForeignKey(r => r.MessageId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(r => r.User)
+                .WithMany()
+                .HasForeignKey(r => r.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

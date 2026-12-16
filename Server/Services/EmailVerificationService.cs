@@ -99,7 +99,7 @@ public sealed class EmailVerificationService(
         string rawCode,
         CancellationToken ct)
     {
-        var cleanedCode = rawCode.Trim().Replace(" ", string.Empty);
+        var cleanedCode = (rawCode ?? string.Empty).Trim().Replace(" ", string.Empty);
         if (cleanedCode.Length != 6 || !cleanedCode.All(char.IsAsciiDigit))
         {
             return (false, "Введите 6-значный цифровой код из письма.");

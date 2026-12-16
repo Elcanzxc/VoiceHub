@@ -1,9 +1,11 @@
 using System.Security.Claims;
 using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using VoiceHub.Server.Contracts;
 using VoiceHub.Server.Data;
 using VoiceHub.Server.Data.Entities;
+using VoiceHub.Server.Hubs;
 using VoiceHub.Server.Services;
 
 namespace VoiceHub.Server.Endpoints;
@@ -146,6 +148,7 @@ public static partial class WorkspaceEndpoints
         JoinServerRequest request,
         ClaimsPrincipal principal,
         VoiceHubDbContext db,
+        IHubContext<ChatHub, IChatClient> chatHub,
         CancellationToken ct)
     {
         if (!principal.TryGetUserId(out var userId))
@@ -181,6 +184,9 @@ public static partial class WorkspaceEndpoints
                 JoinedAtUtc = DateTimeOffset.UtcNow
             });
             await db.SaveChangesAsync(ct);
+
+            await chatHub.Clients.Group(ChatHub.ServerGroup(invite.ServerId))
+                .WorkspaceChanged(new WorkspaceChangedEventDto(invite.ServerId, "member_joined"));
         }
 
         var hydrated = await LoadUserServersQuery(db).FirstAsync(s => s.Id == invite.ServerId, ct);
@@ -193,6 +199,7 @@ public static partial class WorkspaceEndpoints
         UpdateMemberRoleRequest request,
         ClaimsPrincipal principal,
         VoiceHubDbContext db,
+        IHubContext<ChatHub, IChatClient> chatHub,
         CancellationToken ct)
     {
         if (!principal.TryGetUserId(out var callerId))
@@ -232,6 +239,9 @@ public static partial class WorkspaceEndpoints
 
         targetMembership.Role = nextRole;
         await db.SaveChangesAsync(ct);
+
+        await chatHub.Clients.Group(ChatHub.ServerGroup(serverId))
+            .WorkspaceChanged(new WorkspaceChangedEventDto(serverId, "role_updated"));
 
         var hydrated = await LoadUserServersQuery(db).FirstAsync(s => s.Id == serverId, ct);
         return Results.Ok(WorkspaceMapper.ToServerDetailsDto(hydrated, callerId));

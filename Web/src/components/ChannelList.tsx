@@ -19,6 +19,8 @@ interface ChannelListProps {
   readonly server: ServerDetailsDto | null;
   readonly channels: readonly ChannelDto[];
   readonly activeChannelId: string | null;
+  readonly unreadByChannel: Readonly<Record<string, number>>;
+  readonly onlineCount: number;
   readonly user: UserProfileDto;
   readonly onSelectChannel: (channelId: string) => void;
   readonly onOpenServerManage: () => void;
@@ -29,6 +31,8 @@ export function ChannelList({
   server,
   channels,
   activeChannelId,
+  unreadByChannel,
+  onlineCount,
   user,
   onSelectChannel,
   onOpenServerManage,
@@ -59,6 +63,10 @@ export function ChannelList({
               className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/8 px-3 py-1 text-xs font-medium text-sky-100 transition-colors hover:border-sky-300/45 hover:bg-white/15 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300"
             >
               <span>{server.name}</span>
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-400/15 px-1.5 py-0.5 font-mono text-[10px] text-emerald-300">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                {onlineCount}
+              </span>
               <KeyInviteIcon className="h-3.5 w-3.5 text-sky-300" />
               <SettingsSlidersIcon className="h-3.5 w-3.5 text-sky-200/75" />
             </button>
@@ -69,6 +77,7 @@ export function ChannelList({
       <nav className="flex flex-wrap items-center gap-1.5" aria-label="Комнаты">
         {channels.map((channel) => {
           const isActive = channel.id === activeChannelId;
+          const unread = unreadByChannel[channel.id] ?? 0;
           return (
             <button
               key={channel.id}
@@ -87,6 +96,11 @@ export function ChannelList({
                 <HashIcon className="h-3.5 w-3.5" />
               )}
               <span>{channel.name}</span>
+              {!isActive && unread > 0 ? (
+                <span className="rounded-full bg-sky-400 px-1.5 py-0.2 font-mono text-[10px] font-bold text-slate-950 shadow-[0_0_10px_rgba(56,189,248,0.6)]">
+                  {unread}
+                </span>
+              ) : null}
             </button>
           );
         })}
@@ -111,23 +125,26 @@ export function ChannelList({
           title="Открыть свой профиль и карточку"
           className="flex items-center gap-2.5 rounded-full border border-white/18 bg-white/9 py-1 pr-3.5 pl-1.5 transition-all hover:border-sky-300/50 hover:bg-white/16 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300"
         >
-          {userAvatar ? (
-            /* eslint-disable-next-line @next/next/no-img-element */
-            <img
-              src={userAvatar}
-              alt={user.displayName}
-              className="h-7 w-7 rounded-full object-cover"
-            />
-          ) : (
-            <span
-              style={{
-                backgroundImage: `linear-gradient(135deg, ${user.accentColor}, #6366f1)`,
-              }}
-              className="flex h-7 w-7 items-center justify-center rounded-full font-display text-[11px] font-bold text-white"
-            >
-              {computeInitials(user.displayName)}
-            </span>
-          )}
+          <span className="relative">
+            {userAvatar ? (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img
+                src={userAvatar}
+                alt={user.displayName}
+                className="h-7 w-7 rounded-full object-cover"
+              />
+            ) : (
+              <span
+                style={{
+                  backgroundImage: `linear-gradient(135deg, ${user.accentColor}, #6366f1)`,
+                }}
+                className="flex h-7 w-7 items-center justify-center rounded-full font-display text-[11px] font-bold text-white"
+              >
+                {computeInitials(user.displayName)}
+              </span>
+            )}
+            <span className="absolute -right-0.5 -bottom-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#0e1930] bg-emerald-400" />
+          </span>
           <div className="hidden text-left sm:block">
             <p className="max-w-28 truncate font-display text-xs leading-tight font-semibold text-white">
               {user.displayName}
