@@ -18,9 +18,10 @@
   - `Server/`: таблицы `Users`, `EmailVerificationCodes`, `Servers`, `ServerMembers`, `ServerInvites`, `Channels`, `Messages` и миграция `InitialSchema` (`DateTimeOffsetToBinaryConverter`, `CHECK`-ограничения ролей и типов комнат); `JwtTokenService`, `EmailVerificationService` (любые почты вкл. temp-mail через SMTP + Dev-консоль), `GoogleOAuthService` (PKCE), `ProfileMediaService` (проверка magic bytes `PNG/JPG/WebP/GIF` до `5 МБ`), `AuthEndpoints`, `ProfileEndpoints`, `WorkspaceEndpoints`, `ChannelEndpoints` (`ADR-013`, `ADR-014`).
   - `Desktop/`: добавлены методы `openExternalUrl` и `activateWindow` в `DesktopBridgeService.cs` и `desktop-bridge.d.ts`.
   - `Web/`: сторы `authStore.ts` и `workspaceStore.ts` на Zustand (`subscribeWithSelector` + `persist`), `apiClient.ts`, `authApi.ts`, стеклянные экраны и модалки `AuthScreen.tsx`, `ProfileModal.tsx`, `ProfileCardPreview.tsx`, `ServerJoinCreateModal.tsx`, `ServerManageModal.tsx`, `ServerMemberList.tsx`, `EmptyWorkspaceCard.tsx` и перевод главного экрана на реальные данные из SQLite.
+  - Проверено вживую в десктопном клиенте: реальный вход через Google OAuth, настройка карточки профиля с загрузкой фото в `Server/wwwroot/uploads/` и создание сервера в `voicehub.db`.
 
 ## [~] Текущая итерация
-- Живая проверка регистрации/входа, настройки карточки профиля с фото и создания серверов/инвайтов/комнат пользователем, затем обсуждение следующего шага.
+- Обсуждение и выбор Итерации 4 (живой текстовый чат реального времени через `ChatHub` или голосовые комнаты через `LiveKit`).
 
 ## [ ] Кандидаты на обсуждение следующего шага
 - **Текстовый чат реального времени (`ChatHub` + таблица `Messages`):** хук `useSignalR.ts`, мгновенная переписка между друзьями в каналах с историей из SQLite и отображением аватарок авторов.
