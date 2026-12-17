@@ -28,6 +28,7 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 
 builder.Services.Configure<AuthSettings>(builder.Configuration.GetSection(AuthSettings.SectionName));
 builder.Services.Configure<SmtpSettings>(builder.Configuration.GetSection(SmtpSettings.SectionName));
+builder.Services.Configure<LiveKitSettings>(builder.Configuration.GetSection(LiveKitSettings.SectionName));
 
 builder.Services.AddHttpClient();
 builder.Services.AddSingleton<SqlitePragmaInterceptor>();
@@ -41,6 +42,8 @@ builder.Services.AddScoped<EmailVerificationService>();
 builder.Services.AddSingleton<GoogleOAuthService>();
 builder.Services.AddSingleton<ProfileMediaService>();
 builder.Services.AddSingleton<PresenceTracker>();
+builder.Services.AddSingleton<VoicePresenceTracker>();
+builder.Services.AddSingleton<LiveKitTokenService>();
 builder.Services.AddSingleton<ChatMediaService>();
 builder.Services.AddScoped<ChatMessageService>();
 
@@ -124,6 +127,7 @@ app.MapProfileEndpoints();
 app.MapWorkspaceEndpoints();
 app.MapChannelEndpoints();
 app.MapChatEndpoints();
+app.MapVoiceEndpoints();
 
 app.MapHub<ChatHub>("/hubs/chat");
 app.MapHub<VoiceRoomHub>("/hubs/voice");

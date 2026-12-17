@@ -6,6 +6,7 @@ using VoiceHub.Server.Data;
 using VoiceHub.Server.Data.Entities;
 using VoiceHub.Server.Hubs;
 using VoiceHub.Server.Services;
+using VoiceRoomHub = VoiceHub.Server.Hubs.VoiceHub;
 
 namespace VoiceHub.Server.Endpoints;
 
@@ -88,7 +89,9 @@ public static class ChannelEndpoints
         ClaimsPrincipal principal,
         VoiceHubDbContext db,
         ChatMediaService chatMediaService,
+        VoicePresenceTracker voicePresence,
         IHubContext<ChatHub, IChatClient> chatHub,
+        IHubContext<VoiceRoomHub, IVoiceClient> voiceHub,
         CancellationToken ct)
     {
         if (!principal.TryGetUserId(out var callerId))
@@ -131,6 +134,9 @@ public static class ChannelEndpoints
         await db.SaveChangesAsync(ct);
 
         chatMediaService.DeleteMediaFiles(attachmentUrls);
+        voicePresence.RemoveChannelParticipants(channelId);
+        await voiceHub.Clients.Group(VoiceRoomHub.VoiceServerGroup(serverId))
+            .VoicePresenceUpdated(voicePresence.GetServerPresence(serverId));
         await chatHub.Clients.Group(ChatHub.ServerGroup(serverId))
             .WorkspaceChanged(new WorkspaceChangedEventDto(serverId, "channel_deleted"));
 

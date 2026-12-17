@@ -10,14 +10,16 @@ import { EmptyWorkspaceCard } from "@/components/EmptyWorkspaceCard";
 import { ServerJoinCreateModal } from "@/components/modals/ServerJoinCreateModal";
 import { ServerManageModal } from "@/components/modals/ServerManageModal";
 import { ServerSidebar } from "@/components/ServerSidebar";
+import { ActiveCallMiniBar } from "@/components/voice/ActiveCallMiniBar";
 import { VoiceStage } from "@/components/VoiceStage";
 import { BRAND } from "@/config/brand";
 import { useSignalR } from "@/hooks/useSignalR";
-import { computeInitials } from "@/lib/apiClient";
+import { useVoiceRoom } from "@/hooks/useVoiceRoom";
+import { voiceApi } from "@/lib/voiceApi";
 import { useAuthStore } from "@/store/authStore";
 import { useChatStore } from "@/store/chatStore";
+import { useVoiceStore } from "@/store/voiceStore";
 import { useWorkspaceStore } from "@/store/workspaceStore";
-import type { PreviewParticipant } from "@/types/contracts";
 
 export default function HomePage() {
   const accessToken = useAuthStore((s) => s.accessToken);
@@ -42,10 +44,12 @@ export default function HomePage() {
   const setEditingMessage = useChatStore((s) => s.setEditingMessage);
   const resetChat = useChatStore((s) => s.resetChat);
 
-  const [volumes, setVolumes] = useState<Readonly<Record<string, number>>>({});
-  const [isMicMuted, setIsMicMuted] = useState(false);
-  const [isDeafened, setIsDeafened] = useState(false);
-  const [isScreenSharing, setIsScreenSharing] = useState(false);
+  const activeCall = useVoiceStore((s) => s.activeCall);
+  const callStatus = useVoiceStore((s) => s.callStatus);
+  const isMicMuted = useVoiceStore((s) => s.isMicMuted);
+  const voicePresenceByServer = useVoiceStore((s) => s.voicePresenceByServer);
+  const applyServerVoicePresence = useVoiceStore((s) => s.applyServerVoicePresence);
+  const resetVoiceSession = useVoiceStore((s) => s.resetVoiceSession);
 
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [addServerTab, setAddServerTab] = useState<"create" | "join" | null>(null);
@@ -55,6 +59,10 @@ export default function HomePage() {
   const realtime = useSignalR({
     token: accessToken,
     currentUserId: user?.id ?? null,
+    enabled: isRealtimeReady,
+  });
+  const voice = useVoiceRoom({
+    token: accessToken,
     enabled: isRealtimeReady,
   });
 
@@ -82,6 +90,15 @@ export default function HomePage() {
   );
 
   useEffect(() => {
+    if (accessToken && activeServer) {
+      void voiceApi
+        .getServerVoicePresence(accessToken, activeServer.id)
+        .then((snapshot) => applyServerVoicePresence(snapshot))
+        .catch(() => {});
+    }
+  }, [accessToken, activeServer, applyServerVoicePresence]);
+
+  useEffect(() => {
     if (accessToken && activeChannel) {
       void loadChannelData(accessToken, activeChannel.id);
       markChannelRead(activeChannel.id);
@@ -99,49 +116,28 @@ export default function HomePage() {
   }, [activeServer, activeChannel]);
 
   const activeServerOnlineIds = useMemo(
-    () =>
-      activeServer ? (onlineUsersByServer[activeServer.id] ?? []) : [],
+    () => (activeServer ? (onlineUsersByServer[activeServer.id] ?? []) : []),
     [activeServer, onlineUsersByServer]
   );
 
-  const stageParticipants: readonly PreviewParticipant[] = useMemo(() => {
-    if (!activeServer) {
-      return [];
-    }
-    const onlineSet = new Set(activeServerOnlineIds);
-    return activeServer.members.map((member, index) => {
-      const isOnline = onlineSet.has(member.userId);
-      return {
-        id: member.userId,
-        name: member.displayName,
-        initials: computeInitials(member.displayName),
-        avatarUrl: member.avatarUrl,
-        isOnline,
-        status: isOnline
-          ? member.bio || (member.username ? `@${member.username}` : "В сети")
-          : "Не в сети",
-        pingMs: isOnline ? 11 + index * 3 : 0,
-        isSpeaking: isOnline && index === 0 && !isMicMuted,
-        isStreaming: isOnline && index === 0 && isScreenSharing,
-        volume: volumes[member.userId] ?? 100,
-        avatarFrom: member.accentColor || "#38BDF8",
-        avatarTo: "#6366F1",
-      };
-    });
-  }, [activeServer, activeServerOnlineIds, isMicMuted, isScreenSharing, volumes]);
+  const activeServerVoicePresence = useMemo(
+    () => (activeServer ? (voicePresenceByServer[activeServer.id] ?? []) : []),
+    [activeServer, voicePresenceByServer]
+  );
 
   const handleLogout = useCallback(() => {
     setIsProfileOpen(false);
     setIsManageServerOpen(false);
     setAddServerTab(null);
+    void voice.leaveRoom();
+    resetVoiceSession();
     resetChat();
     resetWorkspace();
     logout();
-  }, [logout, resetChat, resetWorkspace]);
+  }, [logout, resetChat, resetVoiceSession, resetWorkspace, voice]);
 
-  const handleChangeVolume = useCallback((participantId: string, volume: number) => {
-    setVolumes((prev) => ({ ...prev, [participantId]: volume }));
-  }, []);
+  const showFloatingCallBar =
+    activeCall !== null && activeCall.channelId !== activeChannel?.id;
 
   return (
     <DesktopGuard>
@@ -157,11 +153,13 @@ export default function HomePage() {
       ) : !user.isProfileCompleted ? (
         <ProfileModal user={user} isOnboarding onLogout={handleLogout} />
       ) : (
-        <div className="aurora-canvas flex h-screen w-screen flex-col gap-3.5 overflow-hidden p-3.5 text-sky-50">
+        <div className="aurora-canvas flex h-screen w-screen flex-col gap-3 overflow-hidden p-3.5 text-sky-50">
           <ChannelList
             server={activeServer}
             channels={activeServer?.channels ?? []}
             activeChannelId={activeChannel?.id ?? null}
+            activeVoiceCallChannelId={activeCall?.channelId ?? null}
+            voicePresence={activeServerVoicePresence}
             unreadByChannel={unreadByChannel}
             onlineCount={activeServerOnlineIds.length}
             user={user}
@@ -173,6 +171,20 @@ export default function HomePage() {
             onOpenServerManage={() => setIsManageServerOpen(true)}
             onOpenProfile={() => setIsProfileOpen(true)}
           />
+
+          {showFloatingCallBar && activeCall ? (
+            <ActiveCallMiniBar
+              activeCall={activeCall}
+              callStatus={callStatus}
+              isMicMuted={isMicMuted}
+              onReturnToStage={() => {
+                selectServer(activeCall.serverId);
+                selectChannel(activeCall.channelId);
+              }}
+              onToggleMic={() => void voice.toggleMic()}
+              onLeaveCall={() => void voice.leaveRoom()}
+            />
+          ) : null}
 
           <div className="flex min-h-0 flex-1 gap-3.5">
             <ServerSidebar
@@ -198,15 +210,10 @@ export default function HomePage() {
                 <>
                   {activeChannel.kind === "voice" ? (
                     <VoiceStage
-                      channelName={activeChannel.name}
-                      participants={stageParticipants}
-                      isMicMuted={isMicMuted}
-                      isDeafened={isDeafened}
-                      isScreenSharing={isScreenSharing}
-                      onToggleMic={() => setIsMicMuted((v) => !v)}
-                      onToggleDeafen={() => setIsDeafened((v) => !v)}
-                      onToggleScreenShare={() => setIsScreenSharing((v) => !v)}
-                      onChangeVolume={handleChangeVolume}
+                      server={activeServer}
+                      channel={activeChannel}
+                      currentUser={user}
+                      voice={voice}
                     />
                   ) : null}
 

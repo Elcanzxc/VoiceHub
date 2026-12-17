@@ -248,21 +248,47 @@ export interface ChatHubServerMethods {
   SendTypingAsync(channelId: string): Promise<void>;
 }
 
-export interface VoiceHubServerMethods {
-  PingAsync(): Promise<string>;
+export type ScreenSharePresetId = "720p30" | "1080p60" | "1440p60_detail";
+
+export interface VoiceTokenResponse {
+  readonly token: string;
+  readonly wsUrl: string;
+  readonly roomName: string;
+  readonly serverId: string;
+  readonly channelId: string;
 }
 
-export interface PreviewParticipant {
-  readonly id: string;
-  readonly name: string;
-  readonly initials: string;
-  readonly avatarUrl?: string | null;
-  readonly isOnline?: boolean;
-  readonly status: string;
-  readonly pingMs: number;
-  readonly isSpeaking: boolean;
-  readonly isStreaming: boolean;
-  readonly volume: number;
-  readonly avatarFrom: string;
-  readonly avatarTo: string;
+export interface VoiceParticipantStateDto {
+  readonly userId: string;
+  readonly serverId: string;
+  readonly channelId: string;
+  readonly displayName: string;
+  readonly username: string | null;
+  readonly avatarUrl: string | null;
+  readonly accentColor: string;
+  readonly isMuted: boolean;
+  readonly isDeafened: boolean;
+  readonly isCameraOn: boolean;
+  readonly isScreenSharing: boolean;
+  readonly joinedAtUtc: string;
+}
+
+export interface UpdateVoiceStateRequest {
+  readonly channelId: string;
+  readonly isMuted: boolean;
+  readonly isDeafened: boolean;
+  readonly isCameraOn: boolean;
+  readonly isScreenSharing: boolean;
+}
+
+export interface ServerVoicePresenceDto {
+  readonly serverId: string;
+  readonly participants: readonly VoiceParticipantStateDto[];
+}
+
+export interface VoiceHubServerMethods {
+  PingAsync(): Promise<string>;
+  JoinServerVoiceWatchAsync(serverId: string): Promise<void>;
+  JoinOrUpdateVoiceChannelAsync(request: UpdateVoiceStateRequest): Promise<void>;
+  LeaveVoiceChannelAsync(): Promise<void>;
 }
